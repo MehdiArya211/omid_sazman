@@ -234,3 +234,36 @@
     .notification-inbox-page .notification-hero h1 { font-size: 21px; }
     .user-notification { gap: 10px; padding: 14px; }
 }
+
+
+/* Refined login announcement dialog and direction-safe attachment names */
+.login-notification-modal{padding:24px}
+.login-notification-modal__backdrop{background:rgba(13,31,49,.62);backdrop-filter:blur(7px)}
+.login-notification-modal__dialog{width:min(700px,100%);border:1px solid rgba(255,255,255,.72);border-radius:24px;box-shadow:0 28px 90px rgba(13,31,49,.28);animation:notification-dialog-in .22s ease-out}
+@keyframes notification-dialog-in{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.login-notification-modal__dialog .login-notification-modal__header{position:relative;display:flex;align-items:center;gap:15px;padding:22px 26px;background:linear-gradient(180deg,#fff,#fbfdfe)}
+.login-notification-modal__dialog header>span.login-notification-modal__icon{width:50px;height:50px;flex:0 0 50px;border-radius:16px;background:linear-gradient(145deg,#087d82,#22a69d);box-shadow:0 8px 18px rgba(8,125,130,.2)}
+.login-notification-modal__heading{min-width:0;flex:1}
+.login-notification-modal__heading small{display:block;color:#168b8c;font-size:11px;font-weight:700}
+.login-notification-modal__dialog .login-notification-modal__heading h2{margin:5px 0 0;color:#26394a;font-size:20px;line-height:1.7;overflow-wrap:anywhere}
+.login-notification-modal__close{width:34px;height:34px;flex:0 0 34px;border:0;border-radius:10px;color:#718391;background:#eef3f5;font-size:23px;line-height:1;cursor:pointer;transition:.18s}
+.login-notification-modal__close:hover{color:#b43f4c;background:#fff0f1}
+.login-notification-modal__content{display:grid;gap:18px;padding:22px 26px}
+.login-notification-modal__message{padding:16px 18px;border:1px solid #e8eef1;border-radius:15px;background:#fbfcfd}
+.login-notification-modal__message-label{display:flex;align-items:center;gap:7px;margin-bottom:8px;color:#738392;font-size:11px;font-weight:700}
+.login-notification-modal__message-label i{color:#168b8c}
+.login-notification-modal__content> .login-notification-modal__message p{margin:0;color:#435567;font-size:14px;line-height:2;white-space:pre-wrap;overflow-wrap:anywhere}
+.notification-files--modal{display:grid;grid-template-columns:1fr;gap:9px;margin:0}
+.notification-files__heading{display:flex;align-items:center;justify-content:space-between;gap:10px;color:#40566a;font-size:13px}
+.notification-files__heading strong{display:flex;align-items:center;gap:7px}
+.notification-files__heading strong i{color:#168b8c}
+.notification-files__heading>span{padding:4px 9px;border-radius:20px;color:#527080;background:#eef4f5;font-size:11px}
+.notification-files--modal>a.notification-modal-file{width:100%;max-width:100%;min-width:0;display:flex;align-items:center;gap:11px;padding:10px 12px;border:1px solid #e4ecef;border-radius:13px;color:#40566a;background:#f8fbfc;text-decoration:none;transition:border-color .18s,background .18s,transform .18s}
+.notification-files--modal>a.notification-modal-file:hover{border-color:#9bd5d3;background:#f0faf9;transform:translateY(-1px)}
+.notification-modal-file__name{display:block;min-width:0;flex:1;direction:ltr;unicode-bidi:plaintext;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px}
+.notification-modal-file__download{width:32px;height:32px;flex:0 0 32px;display:grid;place-items:center;border-radius:9px;color:#087e83;background:#e4f4f3}
+.notification-files--modal .notification-file-icon{width:34px;height:34px;flex:0 0 34px;display:grid;place-items:center;border-radius:10px;color:#087e83;background:#e5f4f3}
+.login-notification-modal__dialog footer{align-items:center;padding:16px 26px 20px;background:#fbfcfd}
+.login-notification-modal__dialog footer>*{min-height:42px}
+.login-notification-modal__dialog footer .notification-primary{box-shadow:0 6px 15px rgba(8,125,130,.18)}
+@media(max-width:600px){.login-notification-modal{padding:12px}.login-notification-modal__dialog{max-height:calc(100vh - 24px);border-radius:18px}.login-notification-modal__dialog .login-notification-modal__header{padding:17px}.login-notification-modal__content{padding:16px;gap:14px}.login-notification-modal__dialog footer{padding:13px 16px 16px;gap:7px}.login-notification-modal__dialog footer>*{flex:1 1 auto}.login-notification-modal__dialog footer a{font-size:12px}.login-notification-modal__message{padding:13px}}
