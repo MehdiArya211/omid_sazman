@@ -8,20 +8,20 @@
         <div class="login-notification-modal" data-login-notification data-notification-id="@Model.FirstUnread.Id" role="dialog" aria-modal="true" aria-labelledby="loginNotificationTitle" hidden>
             <div class="login-notification-modal__backdrop" data-notification-dismiss></div>
             <section class="login-notification-modal__dialog">
-                <header>
+                <header class="login-notification-modal__header">
                     <span class="login-notification-modal__icon"><i class="ti-announcement"></i></span>
-                    <div><small>اعلان جدید سامانه</small><h2 id="loginNotificationTitle">@Model.FirstUnread.Title</h2></div>
+                    <div class="login-notification-modal__heading"><small>اعلان جدید سامانه</small><h2 id="loginNotificationTitle">@Model.FirstUnread.Title</h2></div>
                     <button type="button" class="login-notification-modal__close" data-notification-dismiss aria-label="بستن">&times;</button>
                 </header>
                 <div class="login-notification-modal__content">
-                    <p>@Model.FirstUnread.Content</p>
+                    <div class="login-notification-modal__message"><span class="login-notification-modal__message-label"><i class="ti-align-right"></i> متن اعلان</span><p>@Model.FirstUnread.Content</p></div>
                     @if (Model.FirstUnread.Attachments.Any())
                     {
                         <div class="notification-files notification-files--modal">
-                            <strong><i class="ti-clip"></i> فایل‌های پیوست</strong>
+                            <div class="notification-files__heading"><strong><i class="ti-clip"></i> فایل‌های پیوست</strong><span>@Model.FirstUnread.Attachments.Count فایل</span></div>
                             @foreach(var file in Model.FirstUnread.Attachments)
                             {
-                                <a href="@file.FilePath" target="_blank" rel="noopener" download><span class="notification-file-icon"><i class="ti-file"></i></span><span>@file.FileName</span><i class="ti-download"></i></a>
+                                <a class="notification-modal-file" href="@file.FilePath" target="_blank" rel="noopener" download title="@file.FileName"><span class="notification-file-icon"><i class="ti-file"></i></span><span class="notification-modal-file__name" dir="ltr">@file.FileName</span><span class="notification-modal-file__download" aria-label="دریافت فایل"><i class="ti-download"></i></span></a>
                             }
                         </div>
                     }
