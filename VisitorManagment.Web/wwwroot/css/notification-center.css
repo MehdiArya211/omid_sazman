@@ -267,3 +267,6 @@
 .login-notification-modal__dialog footer>*{min-height:42px}
 .login-notification-modal__dialog footer .notification-primary{box-shadow:0 6px 15px rgba(8,125,130,.18)}
 @media(max-width:600px){.login-notification-modal{padding:12px}.login-notification-modal__dialog{max-height:calc(100vh - 24px);border-radius:18px}.login-notification-modal__dialog .login-notification-modal__header{padding:17px}.login-notification-modal__content{padding:16px;gap:14px}.login-notification-modal__dialog footer{padding:13px 16px 16px;gap:7px}.login-notification-modal__dialog footer>*{flex:1 1 auto}.login-notification-modal__dialog footer a{font-size:12px}.login-notification-modal__message{padding:13px}}
+
+
+.notification-attachment__name{display:block;min-width:0;max-width:100%;direction:ltr;unicode-bidi:plaintext;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
