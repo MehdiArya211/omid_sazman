@@ -1156,15 +1156,14 @@
             );
 
             receiverListRequest = $.ajax({
-                url: "@Url.Page("CreateHamesh")?handler=GetRecieverUserMain",
+                url: "@Url.Page("CreateHamesh", new { id = ViewBag.fileId, handler = "GetRecieverUserMain" })",
                 type: "GET",
                 cache: false,
                 timeout: 30000,
                 dataType: "html",
                 data: {
                     FileId: fileId,
-                    ActionTypeId: $("#filestatusid").val(),
-                    UserDesc: $("#userDescFinal").val()
+                    _request: new Date().getTime()
                 },
                 success: function (data) {
                     if (typeof data !== "string" || data.indexOf("reciverlistpersonal") < 0) {
