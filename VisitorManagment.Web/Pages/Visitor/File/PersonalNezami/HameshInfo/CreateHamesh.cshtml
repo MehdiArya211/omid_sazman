@@ -633,15 +633,17 @@
                                         <div class=" modal-body">
 
                                             <div class="form-row">
-                                                <div class="col-12 gridsendlistMain" id="gridsendlistMain">
-                                                    <partial name="_GridSendList" model="@Model.usersForSend" />
+                                                <div class="col-12 gridsendlistMain" id="gridsendlistMain" aria-live="polite">
+                                                    <div class="alert alert-info mb-0" role="status">
+                                                        برای دریافت فهرست مقصدهای مجاز، دکمهٔ «ثبت و ارجاع» را انتخاب کنید.
+                                                    </div>
                                                 </div>
                                             </div>
                                             <br>
 
                                         </div>
                                         <div class="modal-footer">
-                                            <button class="btn btn-success" type="submit" asp-page-handler="HameshSendFile" id="SabtVaErjaSubmitButton" data-confirm="هامش ثبت و درخواست برای مقصد انتخاب‌شده ارسال شود؟">
+                                            <button class="btn btn-success" type="submit" asp-page-handler="HameshSendFile" id="SabtVaErjaSubmitButton" disabled data-confirm="هامش ثبت و درخواست برای مقصد انتخاب‌شده ارسال شود؟">
                                                 <i class="ti-check-box mr-2"></i>ارسال
                                             </button>
 
@@ -1129,35 +1131,77 @@
 
 
         //ارسال جهت گرفتن لیست نفراتی که دسترسی ارسال به آنها را دارد
-        function SendfilesMain(fileId) {
+        var receiverListRequest = null;
 
-            $(function () {
+        function showReceiverListMessage(message, fileId, allowRetry) {
+            var box = $('<div class="alert alert-warning mb-0" role="alert"></div>').text(message);
+            if (allowRetry) {
+                var retryButton = $('<button type="button" class="btn btn-sm btn-outline-primary mr-2">تلاش دوباره</button>');
+                retryButton.on("click", function () { SendfilesMain(fileId, 0); });
+                box.append(" ").append(retryButton);
+            }
+            $("#gridsendlistMain").empty().append(box);
+            $("#SabtVaErjaSubmitButton").prop("disabled", true);
+        }
 
-                var actionTypeId = $("#filestatusid").val();
+        function SendfilesMain(fileId, retryCount) {
+            retryCount = retryCount || 0;
+            if (receiverListRequest && receiverListRequest.readyState !== 4) {
+                receiverListRequest.abort();
+            }
 
-                var userDesc = $("#userDescFinal").val();
+            $("#SabtVaErjaSubmitButton").prop("disabled", true);
+            $("#gridsendlistMain").html(
+                '<div class="alert alert-info mb-0" role="status"><i class="fa fa-spinner fa-spin ml-2"></i> در حال دریافت فهرست مقصدهای مجاز...</div>'
+            );
 
-                $.ajax({
-
-                    url: "@Url.Page("CreateHamesh")?handler=GetRecieverUserMain",
-
-                    type: "GET",
-
-                    data: { fileId },
-
-                    success: function (data) {
-
-                        $('#gridsendlistMain').html('');
-                        $('#gridsendlistMain').html(data);
-                    },
-
-                    error: function (result) {
-
+            receiverListRequest = $.ajax({
+                url: "@Url.Page("CreateHamesh")?handler=GetRecieverUserMain",
+                type: "GET",
+                cache: false,
+                timeout: 30000,
+                dataType: "html",
+                data: {
+                    FileId: fileId,
+                    ActionTypeId: $("#filestatusid").val(),
+                    UserDesc: $("#userDescFinal").val()
+                },
+                success: function (data) {
+                    if (typeof data !== "string" || data.indexOf("reciverlistpersonal") < 0) {
+                        showReceiverListMessage("پاسخ فهرست مقصدها کامل دریافت نشد. دوباره تلاش کنید.", fileId, true);
+                        return;
                     }
-                });
 
+                    $("#gridsendlistMain").html(data);
+                    $("#SabtVaErjaSubmitButton").prop("disabled", true);
+                },
+                error: function (xhr, textStatus) {
+                    if (textStatus === "abort") return;
+
+                    var retryable = xhr.status === 0 || xhr.status === 408 || xhr.status === 429 || xhr.status >= 500;
+                    if (retryable && retryCount < 1) {
+                        $("#gridsendlistMain").html(
+                            '<div class="alert alert-info mb-0" role="status"><i class="fa fa-refresh fa-spin ml-2"></i> ارتباط موقتاً برقرار نشد؛ در حال تلاش دوباره...</div>'
+                        );
+                        window.setTimeout(function () { SendfilesMain(fileId, retryCount + 1); }, 700);
+                        return;
+                    }
+
+                    var message = xhr.status === 401
+                        ? "نشست شما معتبر نیست. لطفاً از سامانه خارج شوید و دوباره وارد شوید."
+                        : xhr.status === 403
+                            ? "برای دریافت مقصدهای ارجاع، دسترسی حساب شما تأیید نشد."
+                            : "دریافت فهرست مقصدها با مشکل موقت مواجه شد. دوباره تلاش کنید.";
+                    showReceiverListMessage(message, fileId, true);
+                }
             });
         }
+
+        $(document).off("change.hameshReceiver", "#gridsendlistMain .listReciverIdInput")
+            .on("change.hameshReceiver", "#gridsendlistMain .listReciverIdInput", function () {
+                var hasReceiver = $("#gridsendlistMain .listReciverIdInput:checked").length > 0;
+                $("#SabtVaErjaSubmitButton").prop("disabled", !hasReceiver);
+            });
         //عودت جهت گرفتن لیست نفراتی که دسترسی ارسال به آنها را دارد
 
         function Aoudatfiles(fileId) {
