@@ -29,7 +29,11 @@
 
         var updateState = function () {
             var visible = visibleItems();
-            var checked = items.filter(function (item) { return item.querySelector("input[type=checkbox]").checked; });
+            var checked = items.filter(function (item) {
+                var selected = item.querySelector("input[type=checkbox]").checked;
+                item.classList.toggle("is-selected", selected);
+                return selected;
+            });
             var visibleChecked = visible.filter(function (item) { return item.querySelector("input[type=checkbox]").checked; });
             counter.textContent = toPersianNumber(checked.length);
             action.disabled = checked.length === 0;
