@@ -216,15 +216,14 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
             Response.Headers["Pragma"] = "no-cache";
             Response.Headers["Expires"] = "0";
 
-            if (FileId <= 0 ||
-                !int.TryParse(User.FindFirst("RoleId")?.Value, out var roleId) ||
-                !int.TryParse(User.FindFirst("UnitDutyCode")?.Value, out var unitDutyCode) ||
-                !int.TryParse(User.FindFirst("UnitCode")?.Value, out var unitCode) ||
-                !int.TryParse(User.FindFirst("RoleTypeId")?.Value, out var roleTypeId) ||
-                !int.TryParse(User.FindFirst("CodGha")?.Value, out var codeGha))
-            {
-                return BadRequest("اطلاعات نشست یا درخواست معتبر نیست. لطفاً از سامانه خارج و دوباره وارد شوید.");
-            }
+            if (FileId <= 0 || !int.TryParse(User.FindFirst("RoleId")?.Value, out var roleId) || roleId <= 0)
+                return BadRequest("نقش جاری حساب شما معتبر نیست. لطفاً از سامانه خارج شوید و دوباره وارد شوید.");
+
+            // این مقادیر برای بعضی نقش‌ها خالی هستند؛ سرویس دسترسی این فهرست را بر اساس RoleId می‌سازد.
+            var unitDutyCode = int.TryParse(User.FindFirst("UnitDutyCode")?.Value, out var parsedUnitDutyCode) ? parsedUnitDutyCode : 0;
+            var unitCode = int.TryParse(User.FindFirst("UnitCode")?.Value, out var parsedUnitCode) ? parsedUnitCode : 0;
+            var roleTypeId = int.TryParse(User.FindFirst("RoleTypeId")?.Value, out var parsedRoleTypeId) ? parsedRoleTypeId : 0;
+            var codeGha = int.TryParse(User.FindFirst("CodGha")?.Value, out var parsedCodeGha) ? parsedCodeGha : 0;
 
             ViewData["fileId"] = FileId;
 
