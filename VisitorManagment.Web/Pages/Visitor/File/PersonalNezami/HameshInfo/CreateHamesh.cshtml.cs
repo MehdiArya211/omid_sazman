@@ -209,7 +209,7 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
         /// <summary>
         /// درخواست دریافت اطلاعات صفحه را پردازش می‌کند.
         /// </summary>
-        public IActionResult OnGetGetRecieverUserMain(int FileId, int ActionTypeId, string UserDesc)
+        public IActionResult OnGetGetRecieverUserMain(int FileId)
         {
             // پاسخ وابسته به کاربر و وضعیت جاری دسترسی است و نباید در مرورگر یا پراکسی کش شود.
             Response.Headers["Cache-Control"] = "no-store, no-cache, max-age=0, must-revalidate";
@@ -226,8 +226,6 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
                 return BadRequest("اطلاعات نشست یا درخواست معتبر نیست. لطفاً از سامانه خارج و دوباره وارد شوید.");
             }
 
-            ViewData["actionTypeId"] = ActionTypeId;
-            ViewData["userDesc"] = UserDesc;
             ViewData["fileId"] = FileId;
 
             try
