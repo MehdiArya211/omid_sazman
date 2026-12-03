@@ -76,35 +76,43 @@ namespace VisitorManagment.Core.Services
         /// </summary>
         public List<Users> GetRecieverUserListBySndrRoleId(int roleId, int unitDutyCode, int unitCode, int codeGha, int fileId, int roleTypeId)
         {
-            var FileId = fileId;
+            if (roleId <= 0 || fileId <= 0)
+                return new List<Users>();
 
-            #region از جدول دسترسی ها بررسی میکنیم کدام نقش به کدام نقش ها دسترسی داره
+            // دسترسی نقش و کاربران گیرنده در یک پرس‌وجوی واحد خوانده می‌شوند تا تغییر هم‌زمان
+            // گردش‌کار یا عضویت نقش‌ها نتیجه‌ای نیمه‌کاره و خالی تولید نکند.
+            var receiverRoleIds = _context.WorkFlows.AsNoTracking()
+                .Where(workFlow => workFlow.SndrRoleId == roleId)
+                .Select(workFlow => workFlow.RcvrRoleId);
 
-            var rcvrList = _context.WorkFlows
-                                .Where(w => w.SndrRoleId == roleId);
-
-
-            var rcvrRoleIdList = rcvrList.Select(c => c.RcvrRoleId)
+            var candidates = _context.UserRoles.AsNoTracking()
+                .Where(userRole =>
+                    receiverRoleIds.Contains(userRole.RoleId) &&
+                    !userRole.Role.IsDelete &&
+                    userRole.User.IsActive &&
+                    !userRole.User.IsDelete)
+                .OrderBy(userRole => userRole.Role.SortNumMoavenat)
+                .ThenBy(userRole => userRole.User.FirstName)
+                .ThenBy(userRole => userRole.User.LastName)
+                .Select(userRole => new Users
+                {
+                    ActiveCode = userRole.User.ActiveCode,
+                    LastName = userRole.User.LastName,
+                    FirstName = userRole.User.FirstName,
+                    RankTitle = userRole.User.RankTitle,
+                    BranchTitle = userRole.User.BranchTitle,
+                    UserName = userRole.User.UserName,
+                    UnitDutyTitle = userRole.User.UnitDutyTitle,
+                    JobDes = userRole.Role.Title,
+                    Id = userRole.UserId
+                })
                 .ToList();
 
-
-            return _context.UserRoles.Include(u => u.User).Include(x=>x.Role)
-    .Where(u => rcvrRoleIdList.Contains(u.RoleId) && u.Role.IsDelete==false )
-    .OrderBy(x => x.Role.SortNumMoavenat)
-     .Select(u => new Users()
-     {
-         ActiveCode = u.User.ActiveCode,
-         LastName = u.User.LastName,
-         FirstName = u.User.FirstName,
-         RankTitle = u.User.RankTitle,
-         BranchTitle = u.User.BranchTitle,
-         UserName = u.User.UserName,
-         UnitDutyTitle = u.User.UnitDutyTitle,
-         JobDes = u.Role.Title,
-         Id = u.UserId
-     }).ToList();
-            #endregion
-
+            // اگر کاربری از چند نقشِ مقصد مجاز باشد، در فهرست فقط یک‌بار نمایش داده شود.
+            return candidates
+                .GroupBy(user => user.Id)
+                .Select(group => group.First())
+                .ToList();
         }
 
 
