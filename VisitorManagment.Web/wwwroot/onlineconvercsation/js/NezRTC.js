@@ -1259,7 +1259,20 @@ const sendChat = (message, isSelf = true, uuid) => {
     if (isSelf) {
         const chatRoomId = localStorage.getItem("active_meeting_id");
 
-        const _uuid = crypto.randomUUID();
+        const _uuid = (function () {
+            if (window.crypto && window.crypto.randomUUID) return window.crypto.randomUUID();
+            if (window.crypto && window.crypto.getRandomValues) {
+                const bytes = new Uint8Array(16);
+                window.crypto.getRandomValues(bytes);
+                bytes[6] = (bytes[6] & 15) | 64;
+                bytes[8] = (bytes[8] & 63) | 128;
+                const hex = Array.prototype.map.call(bytes, function (byte) {
+                    return ("0" + byte.toString(16)).slice(-2);
+                }).join("");
+                return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16) + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+            }
+            return String(Date.now()) + "-" + Math.random().toString(36).slice(2);
+        })();
         chat.uuid = _uuid;
 
         connection.invoke("ChatMessage", `${chatRoomId}_chat`, message, _uuid).catch(function (err) {
