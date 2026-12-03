@@ -8,6 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using Microsoft.AspNetCore.Mvc.Rendering;
 using Microsoft.AspNetCore.Mvc.ViewFeatures;
+using Microsoft.Extensions.Logging;
 using VisitorManagment.Core.DTOs;
 using VisitorManagment.Core.Services.Interfaces;
 using VisitorManagment.DataLayer.Entities.User;
@@ -31,9 +32,11 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
         private readonly ISmsService _smsService;
         private readonly ApiTokenCacheClient _apiTokenClient;
         private readonly IVamService _vamService;
+        private readonly ILogger<CreateHameshModel> _logger;
         public CreateHameshModel(IFileService fileService, IWebApiService webApiService, ICartableService cartableService,
             IUserService userService, IHameshService hameshService, IWorkFlowService workFlowService, ISmsService smsService,
-            ApiTokenCacheClient apiTokenClient, IPersonService personService, IMeetingService meetingService, IVamService vamService)
+            ApiTokenCacheClient apiTokenClient, IPersonService personService, IMeetingService meetingService, IVamService vamService,
+            ILogger<CreateHameshModel> logger)
         {
             _meetingService = meetingService;
             _fileService = fileService;
@@ -46,6 +49,7 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
             _smsService = smsService;
             _apiTokenClient = apiTokenClient;
             _vamService = vamService;
+            _logger = logger;
         }
         #endregion
 
@@ -193,10 +197,8 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
             }
             catch (Exception ex)
             {
-                // مدیریت خطاها
-                // برای مثال: ثبت خطا در لاگ، نمایش پیام خطا به کاربر، یا غیره
+                _logger.LogError(ex, "Failed to load Hamesh page for file {FileId}", id);
                 ViewData["ErrorMessage"] = "خطایی در پردازش درخواست پیش آمده است.";
-
             }
         }
 
@@ -209,38 +211,42 @@ namespace VisitorManagment.Web.Pages.Visitor.File.HameshInfo
         /// </summary>
         public IActionResult OnGetGetRecieverUserMain(int FileId, int ActionTypeId, string UserDesc)
         {
-            // بازیابی Claims
-            var claims = new
-            {
-                RoleId = int.Parse(User.FindFirst("RoleId")?.Value ?? "0"),
-                UnitDutyCode = int.Parse(User.FindFirst("UnitDutyCode")?.Value ?? "0"),
-                UnitCode = int.Parse(User.FindFirst("UnitCode")?.Value ?? "0"),
-                RoleTypeId = int.Parse(User.FindFirst("RoleTypeId")?.Value ?? "0"),
-                CodeGha = int.Parse(User.FindFirst("CodGha")?.Value ?? "0")
-            };
+            // پاسخ وابسته به کاربر و وضعیت جاری دسترسی است و نباید در مرورگر یا پراکسی کش شود.
+            Response.Headers["Cache-Control"] = "no-store, no-cache, max-age=0, must-revalidate";
+            Response.Headers["Pragma"] = "no-cache";
+            Response.Headers["Expires"] = "0";
 
-            // تنظیم ViewData
+            if (FileId <= 0 ||
+                !int.TryParse(User.FindFirst("RoleId")?.Value, out var roleId) ||
+                !int.TryParse(User.FindFirst("UnitDutyCode")?.Value, out var unitDutyCode) ||
+                !int.TryParse(User.FindFirst("UnitCode")?.Value, out var unitCode) ||
+                !int.TryParse(User.FindFirst("RoleTypeId")?.Value, out var roleTypeId) ||
+                !int.TryParse(User.FindFirst("CodGha")?.Value, out var codeGha))
+            {
+                return BadRequest("اطلاعات نشست یا درخواست معتبر نیست. لطفاً از سامانه خارج و دوباره وارد شوید.");
+            }
+
             ViewData["actionTypeId"] = ActionTypeId;
             ViewData["userDesc"] = UserDesc;
             ViewData["fileId"] = FileId;
 
-            // نمایش لیست نفراتی که دسترسی دارند
-            usersForSend = _workFlowService.GetRecieverUserListBySndrRoleId(
-                claims.RoleId,
-                claims.UnitDutyCode,
-                claims.UnitCode,
-                claims.CodeGha,
-                FileId,
-                claims.RoleTypeId
-            );
-
-
-            return new PartialViewResult
+            try
             {
-                ViewName = "_GridSendList",
-                ViewData = new ViewDataDictionary<List<Users>>(ViewData, usersForSend)
-            };
+                usersForSend = _workFlowService.GetRecieverUserListBySndrRoleId(
+                    roleId, unitDutyCode, unitCode, codeGha, FileId, roleTypeId)
+                    ?? new List<Users>();
 
+                return new PartialViewResult
+                {
+                    ViewName = "_GridSendList",
+                    ViewData = new ViewDataDictionary<List<Users>>(ViewData, usersForSend)
+                };
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to load Hamesh receiver list for file {FileId}, role {RoleId}", FileId, roleId);
+                return StatusCode(500, "دریافت فهرست مقصدهای ارجاع موقتاً با مشکل مواجه شد.");
+            }
         }
         #endregion
 
