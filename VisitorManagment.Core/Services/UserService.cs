@@ -25,6 +25,7 @@ namespace VisitorManagment.Core.Services
     public class UserService : IUserService
     {
         private const string PasswordChangeRequiredMarker = "PASSWORD_CHANGE_REQUIRED";
+        public const string PasswordSetupCompletedMarker = "PASSWORD_SETUP_COMPLETED";
         private string apiUrl;
         private readonly IConfiguration _configuration;
         private HttpClient _client;
@@ -813,6 +814,19 @@ public PasswordRecoveryResult ResetPasswordWithSecurityAnswer(string userName, i
         }
 
         /// <inheritdoc />
+        public bool IsLoginPasswordSetupRequired(int userId)
+        {
+            if (userId <= 0) return false;
+            var user = _context.Users.AsNoTracking()
+                .Where(item => item.Id == userId && item.IsActive && !item.IsDelete)
+                .Select(item => new { item.ActiveCode })
+                .SingleOrDefault();
+            return user != null &&
+                   (user.ActiveCode == PasswordChangeRequiredMarker ||
+                    (user.ActiveCode != PasswordSetupCompletedMarker && !HasSecurityAnswers(userId)));
+        }
+
+        /// <inheritdoc />
         public bool ChangeRequiredPasswordAndSaveSecurityAnswers(int userId, string currentPassword, string newPassword, string answer1, string answer2, string answer3)
         {
             if (userId <= 0 || string.IsNullOrWhiteSpace(currentPassword) ||
@@ -862,20 +876,28 @@ public PasswordRecoveryResult ResetPasswordWithSecurityAnswer(string userName, i
         /// <inheritdoc />
         public bool ChangeRequiredPassword(int userId, string currentPassword, string newPassword)
         {
-            if (string.IsNullOrWhiteSpace(currentPassword) || string.IsNullOrWhiteSpace(newPassword)) return false;
+            if (userId <= 0 || string.IsNullOrWhiteSpace(currentPassword) ||
+                !PasswordPolicy.IsValid(newPassword) ||
+                string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
+                return false;
 
             var currentPasswordHash = PasswordHelper.EncodePasswordMd5(currentPassword);
             var user = _context.Users.SingleOrDefault(item =>
-                item.Id == userId &&
-                item.IsActive &&
-                !item.IsDelete &&
-                item.ActiveCode == PasswordChangeRequiredMarker &&
+                item.Id == userId && item.IsActive && !item.IsDelete &&
                 item.Password == currentPasswordHash);
 
-            if (user == null) return false;
+            if (user == null || string.Equals(newPassword, user.UserName, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var hasSecurityAnswers = HasSecurityAnswers(userId);
+            if (user.ActiveCode != PasswordChangeRequiredMarker &&
+                (hasSecurityAnswers || user.ActiveCode == PasswordSetupCompletedMarker))
+                return false;
 
             user.Password = PasswordHelper.EncodePasswordMd5(newPassword);
-            user.ActiveCode = NameGenerator.GenerateUniqCode();
+            user.ActiveCode = hasSecurityAnswers
+                ? NameGenerator.GenerateUniqCode()
+                : PasswordSetupCompletedMarker;
             user.EditDate = DateTime.Now;
             _context.SaveChanges();
             return true;
