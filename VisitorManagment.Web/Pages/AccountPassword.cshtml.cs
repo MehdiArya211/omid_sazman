@@ -37,7 +37,8 @@ namespace VisitorManagment.Web.Pages
                 return Page();
             }
             user.Password = PasswordHelper.EncodePasswordMd5(Input.NewPassword);
-            user.ActiveCode = Guid.NewGuid().ToString("N");
+            if (user.ActiveCode != VisitorManagment.Core.Services.UserService.PasswordSetupCompletedMarker)
+                user.ActiveCode = Guid.NewGuid().ToString("N");
             user.EditDate = DateTime.Now;
             await _context.SaveChangesAsync();
             await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
