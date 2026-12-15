@@ -62,7 +62,7 @@ namespace VisitorManagment.Core.DTOs
     /// </summary>
     public class RequiredPasswordChangeViewModel
     {
-        [Display(Name = "رمز عبور موقت")]
+        [Display(Name = "رمز فعلی")]
         [Required(ErrorMessage = "لطفاً {0} را وارد کنید")]
         [MaxLength(200, ErrorMessage = "{0} نمی‌تواند بیشتر از {1} کاراکتر باشد")]
         public string CurrentPassword { get; set; }
