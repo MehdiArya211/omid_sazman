@@ -52,8 +52,7 @@ namespace VisitorManagment.Web.Middleware
 
         private static bool IsAllowedPath(PathString path)
         {
-            return path.StartsWithSegments("/AccountSecurityQuestions") ||
-                   path.StartsWithSegments("/ChangePasswordRequired") ||
+            return path.StartsWithSegments("/ChangePasswordRequired") ||
                    path.StartsWithSegments("/ForgetPassword") ||
                    path.StartsWithSegments("/Index") ||
                    path.StartsWithSegments("/DevelopmentImpersonation") ||
