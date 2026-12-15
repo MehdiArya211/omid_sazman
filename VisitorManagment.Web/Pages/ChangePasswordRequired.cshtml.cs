@@ -7,12 +7,11 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
 using VisitorManagment.Core.DTOs;
 using VisitorManagment.Core.Services.Interfaces;
-using VisitorManagment.Core.Security;
 
 namespace VisitorManagment.Web.Pages
 {
     /// <summary>
-    /// صفحه تغییر اجباری رمز پس از بازنشانی حساب توسط مدیر سامانه.
+    /// صفحه تغییر اجباری رمز برای حسابی که تکمیل ورود یا بازنشانی مدیر لازم دارد.
     /// </summary>
     [Authorize]
     public class ChangePasswordRequiredModel : PageModel
@@ -33,9 +32,6 @@ namespace VisitorManagment.Web.Pages
         [BindProperty]
         public RequiredPasswordChangeViewModel Input { get; set; } = new RequiredPasswordChangeViewModel();
 
-        [BindProperty] public string SecurityAnswer1 { get; set; }
-        [BindProperty] public string SecurityAnswer2 { get; set; }
-        [BindProperty] public string SecurityAnswer3 { get; set; }
 
         #endregion
 
@@ -47,7 +43,7 @@ namespace VisitorManagment.Web.Pages
         public IActionResult OnGet()
         {
             var userId = GetCurrentUserId();
-            return userId > 0 && _userService.IsPasswordChangeRequired(userId)
+            return userId > 0 && _userService.IsLoginPasswordSetupRequired(userId)
                 ? Page()
                 : RedirectToPage("/Visitor/Index");
         }
@@ -57,16 +53,13 @@ namespace VisitorManagment.Web.Pages
         /// </summary>
         public async Task<IActionResult> OnPostAsync()
         {
-            ValidateSecurityAnswer(SecurityAnswer1, nameof(SecurityAnswer1));
-            ValidateSecurityAnswer(SecurityAnswer2, nameof(SecurityAnswer2));
-            ValidateSecurityAnswer(SecurityAnswer3, nameof(SecurityAnswer3));
             if (!ModelState.IsValid) return Page();
 
             var userId = GetCurrentUserId();
-            if (userId <= 0 || !_userService.ChangeRequiredPasswordAndSaveSecurityAnswers(
-                userId, Input.CurrentPassword, Input.NewPassword, SecurityAnswer1, SecurityAnswer2, SecurityAnswer3))
+            if (userId <= 0 || !_userService.ChangeRequiredPassword(
+                userId, Input.CurrentPassword, Input.NewPassword))
             {
-                ModelState.AddModelError(string.Empty, "رمز موقت صحیح نیست، رمز جدید معتبر نیست یا ثبت اطلاعات امنیتی انجام نشد.");
+                ModelState.AddModelError(string.Empty, "رمز فعلی صحیح نیست یا رمز جدید شرایط لازم را ندارد.");
                 return Page();
             }
 
@@ -78,13 +71,6 @@ namespace VisitorManagment.Web.Pages
         #endregion
 
         #region Helpers
-
-        private void ValidateSecurityAnswer(string answer, string key)
-        {
-            var normalized = SecurityAnswerHasher.Normalize(answer);
-            if (normalized.Length < 2 || normalized.Length > 100)
-                ModelState.AddModelError(key, "پاسخ باید بین ۲ تا ۱۰۰ نویسه باشد.");
-        }
 
         private int GetCurrentUserId()
         {
