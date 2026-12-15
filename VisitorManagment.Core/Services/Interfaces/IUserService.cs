@@ -65,6 +65,9 @@ namespace VisitorManagment.Core.Services.Interfaces
         /// </summary>
         bool IsPasswordChangeRequired(int userId);
 
+        /// <summary>نیاز به تغییر اجباری رمز هنگام ورود، بدون الزام ثبت پاسخ امنیتی.</summary>
+        bool IsLoginPasswordSetupRequired(int userId);
+
         /// <summary>
         /// رمز موقت را کنترل و رمز جدید را ثبت می‌کند؛ در صورت موفقیت اجبار تغییر رمز برداشته می‌شود.
         /// </summary>
