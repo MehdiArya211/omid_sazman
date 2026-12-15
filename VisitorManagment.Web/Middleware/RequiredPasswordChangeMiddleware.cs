@@ -7,7 +7,7 @@ using VisitorManagment.Core.Services.Interfaces;
 namespace VisitorManagment.Web.Middleware
 {
     /// <summary>
-    /// تا زمان ثبت رمز جدید یا پاسخ‌های امنیتی لازم، کاربر را به صفحه‌ی تکمیل اطلاعات هدایت می‌کند.
+    /// تا پایان تغییر رمز اجباری، کاربر را به صفحه‌ی تغییر رمز هدایت می‌کند.
     /// </summary>
     public class RequiredPasswordChangeMiddleware
     {
@@ -41,15 +41,9 @@ namespace VisitorManagment.Web.Middleware
                 return;
             }
 
-            if (userService.IsPasswordChangeRequired(userId))
+            if (userService.IsLoginPasswordSetupRequired(userId))
             {
                 context.Response.Redirect("/ChangePasswordRequired");
-                return;
-            }
-
-            if (!userService.HasSecurityAnswers(userId))
-            {
-                context.Response.Redirect("/AccountSecurityQuestions");
                 return;
             }
 
