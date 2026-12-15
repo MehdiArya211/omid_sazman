@@ -226,12 +226,9 @@ namespace VisitorManagment.Web.Pages
             }
             #endregion
 
-            if (_userService.IsPasswordChangeRequired(user.Id))
-                return RedirectToPage("/ChangePasswordRequired");
-
-            return _userService.HasSecurityAnswers(user.Id)
-                ? RedirectToPage("/Visitor/Index")
-                : RedirectToPage("/AccountSecurityQuestions");
+            return _userService.IsLoginPasswordSetupRequired(user.Id)
+                ? RedirectToPage("/ChangePasswordRequired")
+                : RedirectToPage("/Visitor/Index");
         }
 
         #endregion
