@@ -73,6 +73,9 @@ namespace VisitorManagment.Core.Services.Interfaces
         /// </summary>
         bool ChangeRequiredPassword(int userId, string currentPassword, string newPassword);
 
+        /// <summary>اعتبارسنجی و ثبت غیرمسدودکنندهٔ رمز اجباری جدید.</summary>
+        Task<bool> ChangeRequiredPasswordAsync(int userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default(CancellationToken));
+
         /// <summary>رمز موقت و سه پاسخ امنیتی را در یک ذخیرهٔ اتمی ثبت می‌کند.</summary>
         bool ChangeRequiredPasswordAndSaveSecurityAnswers(int userId, string currentPassword, string newPassword, string answer1, string answer2, string answer3);
         #endregion
