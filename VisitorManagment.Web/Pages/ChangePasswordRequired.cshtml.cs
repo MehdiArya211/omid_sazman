@@ -5,6 +5,8 @@ using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
+using Microsoft.Extensions.Logging;
+using System;
 using VisitorManagment.Core.DTOs;
 using VisitorManagment.Core.Services.Interfaces;
 
@@ -19,10 +21,12 @@ namespace VisitorManagment.Web.Pages
         #region Fields and constructor
 
         private readonly IUserService _userService;
+        private readonly ILogger<ChangePasswordRequiredModel> _logger;
 
-        public ChangePasswordRequiredModel(IUserService userService)
+        public ChangePasswordRequiredModel(IUserService userService, ILogger<ChangePasswordRequiredModel> logger)
         {
             _userService = userService;
+            _logger = logger;
         }
 
         #endregion
@@ -56,10 +60,19 @@ namespace VisitorManagment.Web.Pages
             if (!ModelState.IsValid) return Page();
 
             var userId = GetCurrentUserId();
-            if (userId <= 0 || !_userService.ChangeRequiredPassword(
-                userId, Input.CurrentPassword, Input.NewPassword))
+            try
             {
-                ModelState.AddModelError(string.Empty, "رمز فعلی صحیح نیست یا رمز جدید شرایط لازم را ندارد.");
+                if (userId <= 0 || !await _userService.ChangeRequiredPasswordAsync(
+                    userId, Input.CurrentPassword, Input.NewPassword, HttpContext.RequestAborted))
+                {
+                    ModelState.AddModelError(string.Empty, "رمز فعلی صحیح نیست یا رمز جدید شرایط لازم را ندارد.");
+                    return Page();
+                }
+            }
+            catch (Exception exception)
+            {
+                _logger.LogError(exception, "Required password change failed for user {UserId}", userId);
+                ModelState.AddModelError(string.Empty, "ثبت رمز با خطای موقت سامانه روبه‌رو شد. لطفاً دوباره تلاش کنید.");
                 return Page();
             }
 
