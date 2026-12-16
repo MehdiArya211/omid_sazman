@@ -68,7 +68,6 @@
             var submit = form.querySelector('[type="submit"]');
             if (!form.checkValidity() || !submit || submit.disabled) return;
 
-            var originalContent = submit.innerHTML;
             submit.disabled = true;
             submit.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>در حال ثبت...</span>';
 
