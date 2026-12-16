@@ -879,7 +879,7 @@ public PasswordRecoveryResult ResetPasswordWithSecurityAnswer(string userName, i
         public bool ChangeRequiredPassword(int userId, string currentPassword, string newPassword)
         {
             if (userId <= 0 || string.IsNullOrWhiteSpace(currentPassword) ||
-                !PasswordPolicy.IsValid(newPassword) ||
+                !IsRequiredPasswordValid(newPassword) ||
                 string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
                 return false;
 
