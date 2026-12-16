@@ -32,12 +32,21 @@
         bar.style.width = value ? (score * 20) + '%' : '0';
         bar.style.background = colors[Math.max(0, score - 1)];
         title.textContent = 'قدرت رمز: ' + (value ? titles[Math.max(0, score - 1)] : 'وارد نشده');
-        var validationMessage = document.querySelector('[data-valmsg-for="NewPassword"]');
-        if (value && score === Object.keys(rules).length && validationMessage &&
-            validationMessage.textContent.indexOf('شامل حرف بزرگ و کوچک') >= 0) {
-            validationMessage.textContent = '';
-            validationMessage.classList.remove('field-validation-error');
-            validationMessage.classList.add('field-validation-valid');
+        if (value && score === Object.keys(rules).length && password.form) {
+            // Revalidate the actual DataAnnotations rule so its inline error clears
+            // as soon as the password satisfies the same requirements as this meter.
+            if (window.jQuery && window.jQuery.validator) {
+                window.jQuery(password.form).validate().element(password);
+            } else {
+                var validationMessage = document.querySelector('[data-valmsg-for="Input.NewPassword"]') ||
+                    document.querySelector('[data-valmsg-for="NewPassword"]');
+                if (validationMessage) {
+                    validationMessage.textContent = '';
+                    validationMessage.classList.remove('field-validation-error');
+                    validationMessage.classList.add('field-validation-valid');
+                }
+                password.setCustomValidity('');
+            }
         }
     }
 
@@ -65,8 +74,7 @@
 
             window.setTimeout(function () {
                 if (!document.documentElement.contains(form) || !submit.disabled) return;
-                submit.disabled = false;
-                submit.innerHTML = originalContent;
+                submit.innerHTML = '<span class="spinner-border spinner-border-sm" aria-hidden="true"></span><span>در حال بررسی ثبت...</span>';
 
                 var notice = form.querySelector('[data-submit-timeout]');
                 if (!notice) {
@@ -76,7 +84,7 @@
                     notice.setAttribute('role', 'alert');
                     form.insertBefore(notice, submit);
                 }
-                notice.textContent = 'پاسخی از سامانه دریافت نشد. اتصال را بررسی کنید و دوباره تلاش کنید.';
+                notice.textContent = 'درخواست هنوز از سامانه پاسخ نگرفته است و ممکن است در حال پردازش باشد؛ لطفاً دکمه را دوباره نزنید و صفحه را نبندید.';
             }, 35000);
         });
     }
