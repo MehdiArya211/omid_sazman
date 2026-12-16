@@ -947,7 +947,7 @@ public PasswordRecoveryResult ResetPasswordWithSecurityAnswer(string userName, i
         {
             if (string.IsNullOrEmpty(value)) return false;
             return Regex.IsMatch(value,
-                @"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9\\u0660-\\u0669\\u06F0-\\u06F9])(?=.*[^A-Za-z0-9\\u0660-\\u0669\\u06F0-\\u06F9])[\\s\\S]{8,64}$",
+                @"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9\u0660-\u0669\u06F0-\u06F9])(?=.*[^A-Za-z0-9\u0660-\u0669\u06F0-\u06F9])[\s\S]{8,64}$",
                 RegexOptions.CultureInvariant);
         }
 
