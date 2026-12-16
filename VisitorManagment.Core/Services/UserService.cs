@@ -19,6 +19,8 @@ using ITOWebApiClient.DTOs;
 using System.Net.Http.Headers;
 using ITOWebApiClient;
 using System.Threading.Tasks;
+using System.Threading;
+using System.Text.RegularExpressions;
 
 namespace VisitorManagment.Core.Services
 {
@@ -901,6 +903,52 @@ public PasswordRecoveryResult ResetPasswordWithSecurityAnswer(string userName, i
             user.EditDate = DateTime.Now;
             _context.SaveChanges();
             return true;
+        }
+
+        /// <inheritdoc />
+        public async Task<bool> ChangeRequiredPasswordAsync(int userId, string currentPassword, string newPassword, CancellationToken cancellationToken = default(CancellationToken))
+        {
+            if (userId <= 0 || string.IsNullOrWhiteSpace(currentPassword) ||
+                !IsRequiredPasswordValid(newPassword) ||
+                string.Equals(currentPassword, newPassword, StringComparison.Ordinal))
+                return false;
+
+            var currentPasswordHash = PasswordHelper.EncodePasswordMd5(currentPassword);
+            var user = await _context.Users.SingleOrDefaultAsync(item =>
+                item.Id == userId && item.IsActive && !item.IsDelete &&
+                item.Password == currentPasswordHash, cancellationToken);
+
+            if (user == null || string.Equals(newPassword, user.UserName, StringComparison.OrdinalIgnoreCase))
+                return false;
+
+            var security = await _context.UserSecurityQuestions.AsNoTracking()
+                .Where(item => item.UserId == userId)
+                .Select(item => new { item.Answer1Hash, item.Answer2Hash, item.Answer3Hash })
+                .SingleOrDefaultAsync(cancellationToken);
+            var hasSecurityAnswers = security != null &&
+                !string.IsNullOrWhiteSpace(security.Answer1Hash) &&
+                !string.IsNullOrWhiteSpace(security.Answer2Hash) &&
+                !string.IsNullOrWhiteSpace(security.Answer3Hash);
+
+            if (user.ActiveCode != PasswordChangeRequiredMarker &&
+                (hasSecurityAnswers || user.ActiveCode == PasswordSetupCompletedMarker))
+                return false;
+
+            user.Password = PasswordHelper.EncodePasswordMd5(newPassword);
+            user.ActiveCode = hasSecurityAnswers
+                ? NameGenerator.GenerateUniqCode()
+                : PasswordSetupCompletedMarker;
+            user.EditDate = DateTime.Now;
+            await _context.SaveChangesAsync(cancellationToken);
+            return true;
+        }
+
+        private static bool IsRequiredPasswordValid(string value)
+        {
+            if (string.IsNullOrEmpty(value)) return false;
+            return Regex.IsMatch(value,
+                @"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9\\u0660-\\u0669\\u06F0-\\u06F9])(?=.*[^A-Za-z0-9\\u0660-\\u0669\\u06F0-\\u06F9])[\\s\\S]{8,64}$",
+                RegexOptions.CultureInvariant);
         }
 
 
