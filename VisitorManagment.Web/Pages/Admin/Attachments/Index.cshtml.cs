@@ -41,7 +41,7 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
         public async Task<IActionResult> OnGetAsync()
         {
             if (!IsSystemAdministrator()) return Forbid();
-            Search = (Search ?? string.Empty).Trim();
+            Search = NormalizeDigits((Search ?? string.Empty).Trim()).Replace('\u200c', ' ');
             Kind = (Kind ?? string.Empty).Trim().ToLowerInvariant();
             if (Kind != "" && Kind != "document" && Kind != "payslip" && Kind != "instruction" && Kind != "dastor")
                 Kind = string.Empty;
@@ -86,12 +86,21 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
             if (toExclusive.HasValue) query = query.Where(x => x.RegDate < toExclusive.Value);
             if (!string.IsNullOrEmpty(Search))
             {
-                var search = Search;
-                if (int.TryParse(search, out var requestId))
-                    query = query.Where(x => x.FileId == requestId || x.PersonalCode.Contains(search));
-                else
-                    query = query.Where(x => x.PersonalCode.Contains(search) || x.FirstName.Contains(search) ||
-                        x.LastName.Contains(search) || x.UnitTitle.Contains(search));
+                var searchTerms = Search.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                    .Where(term => term.Length > 0).Take(6).ToArray();
+                if (searchTerms.Length == 1 && int.TryParse(searchTerms[0], out var numericSearch))
+                    query = query.Where(x => x.FileId == numericSearch || x.PersonalCode.Contains(searchTerms[0]));
+
+                // هر واژهٔ نام می‌تواند در نام، نام خانوادگی، کد پرسنلی یا یگان باشد؛
+                // در نتیجه جست‌وجوی «نام خانوادگی» و نام کامل چندبخشی هر دو نتیجه می‌دهند.
+                foreach (var term in searchTerms)
+                {
+                    var currentTerm = term;
+                    query = query.Where(x => (x.PersonalCode ?? "").Contains(currentTerm) ||
+                        (x.FirstName ?? "").Contains(currentTerm) ||
+                        (x.LastName ?? "").Contains(currentTerm) ||
+                        (x.UnitTitle ?? "").Contains(currentTerm));
+                }
             }
 
             TotalCount = await query.CountAsync();
