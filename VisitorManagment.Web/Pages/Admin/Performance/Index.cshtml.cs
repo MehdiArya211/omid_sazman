@@ -34,6 +34,7 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         public double SqlAverageMilliseconds { get; private set; }
         public double SqlSharePercent { get; private set; }
         public List<EndpointMetricRow> Endpoints { get; private set; } = new List<EndpointMetricRow>();
+        public List<EndpointMetricRow> AllEndpoints { get; private set; } = new List<EndpointMetricRow>();
         public List<TimelineMetricPoint> Timeline { get; private set; } = new List<TimelineMetricPoint>();
         public bool TimelineIsHourly { get; private set; }
         public int MaxTimelineRequests => Timeline.Count == 0 ? 1 : Math.Max(1, Timeline.Max(item => item.RequestCount));
@@ -99,7 +100,7 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
                 })
                 .ToList();
 
-            Endpoints = samples
+            AllEndpoints = samples
                 .GroupBy(item => item.Method + " " + item.Route)
                 .Select(group =>
                 {
@@ -118,8 +119,8 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
                     };
                 })
                 .OrderByDescending(item => item.TotalMilliseconds)
-                .Take(25)
                 .ToList();
+            Endpoints = AllEndpoints.Take(25).ToList();
 
             return Page();
         }
@@ -145,9 +146,9 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
                 Number(P95Milliseconds),
                 Number(SqlAverageMilliseconds),
                 "",
-                Number(Endpoints.Sum(item => item.TotalMilliseconds))));
+                Number(AllEndpoints.Sum(item => item.TotalMilliseconds))));
 
-            foreach (var item in Endpoints)
+            foreach (var item in AllEndpoints)
             {
                 csv.AppendLine(string.Join(",",
                     Csv("عملیات"),
