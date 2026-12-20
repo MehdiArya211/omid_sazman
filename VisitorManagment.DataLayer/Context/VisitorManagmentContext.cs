@@ -184,29 +184,75 @@ namespace VisitorManagment.DataLayer.Context
         private void CompleteAuditInformation()
         {
             var addedCartables = ChangeTracker.Entries<Cartable>()
-                .Where(entry => entry.State == EntityState.Added && !entry.Entity.RcvrRoleId.HasValue && entry.Entity.RcvrUserId > 0)
+                .Where(entry => entry.State == EntityState.Added &&
+                    !entry.Entity.RcvrRoleId.HasValue &&
+                    entry.Entity.RcvrUserId > 0)
                 .ToList();
-            foreach (var entry in addedCartables)
+
+            if (addedCartables.Count > 0)
             {
-                entry.Entity.RcvrRoleId = UserRoles.AsNoTracking()
-                    .Where(item => item.UserId == entry.Entity.RcvrUserId)
-                    .Select(item => (int?)item.RoleId)
-                    .FirstOrDefault();
+                var receiverIds = addedCartables
+                    .Select(entry => entry.Entity.RcvrUserId)
+                    .Distinct()
+                    .ToArray();
+
+                // یک پرس‌وجو برای تمام گیرنده‌ها، به‌جای یک پرس‌وجو برای هر کارتابل.
+                var roleAssignments = UserRoles.AsNoTracking()
+                    .Where(item => receiverIds.Contains(item.UserId))
+                    .OrderBy(item => item.RoleId)
+                    .Select(item => new { item.UserId, item.RoleId })
+                    .ToList()
+                    .GroupBy(item => item.UserId)
+                    .ToDictionary(group => group.Key, group => group.First().RoleId);
+
+                foreach (var entry in addedCartables)
+                {
+                    if (roleAssignments.TryGetValue(entry.Entity.RcvrUserId, out var roleId))
+                        entry.Entity.RcvrRoleId = roleId;
+                }
             }
 
             var addedHameshes = ChangeTracker.Entries<Hamesh>()
                 .Where(entry => entry.State == EntityState.Added)
                 .ToList();
+
+            if (addedHameshes.Count == 0) return;
+
+            var actorIds = addedHameshes
+                .Select(entry => entry.Entity.UserId)
+                .Where(userId => userId > 0)
+                .Distinct()
+                .ToArray();
+
+            // اطلاعات ثبت‌کنندگان همهٔ هامش‌های جدید با یک پرس‌وجو خوانده می‌شود.
+            var actors = Users.IgnoreQueryFilters().AsNoTracking()
+                .Where(user => actorIds.Contains(user.Id))
+                .Select(user => new
+                {
+                    user.Id,
+                    user.FirstName,
+                    user.LastName,
+                    user.UserName,
+                    user.RankTitle,
+                    user.UnitDutyTitle,
+                    user.UnitTitle
+                })
+                .ToList()
+                .ToDictionary(user => user.Id);
+
             foreach (var entry in addedHameshes)
             {
                 var hamesh = entry.Entity;
-                var user = Users.IgnoreQueryFilters().AsNoTracking().FirstOrDefault(item => item.Id == hamesh.UserId);
-                if (user == null) continue;
+                if (!actors.TryGetValue(hamesh.UserId, out var user)) continue;
 
-                hamesh.ActorFullNameSnapshot = string.Join(" ", new[] { user.FirstName, user.LastName }.Where(value => !string.IsNullOrWhiteSpace(value)));
+                hamesh.ActorFullNameSnapshot = string.Join(" ",
+                    new[] { user.FirstName, user.LastName }
+                        .Where(value => !string.IsNullOrWhiteSpace(value)));
                 hamesh.ActorPersonalCodeSnapshot = user.UserName;
                 hamesh.ActorRankTitleSnapshot = user.RankTitle;
-                hamesh.ActorUnitTitleSnapshot = string.IsNullOrWhiteSpace(user.UnitDutyTitle) ? user.UnitTitle : user.UnitDutyTitle;
+                hamesh.ActorUnitTitleSnapshot = string.IsNullOrWhiteSpace(user.UnitDutyTitle)
+                    ? user.UnitTitle
+                    : user.UnitDutyTitle;
             }
         }
     }
