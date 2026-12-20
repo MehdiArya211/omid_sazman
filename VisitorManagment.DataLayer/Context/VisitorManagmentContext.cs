@@ -199,7 +199,6 @@ namespace VisitorManagment.DataLayer.Context
                 // یک پرس‌وجو برای تمام گیرنده‌ها، به‌جای یک پرس‌وجو برای هر کارتابل.
                 var roleAssignments = UserRoles.AsNoTracking()
                     .Where(item => receiverIds.Contains(item.UserId))
-                    .OrderBy(item => item.RoleId)
                     .Select(item => new { item.UserId, item.RoleId })
                     .ToList()
                     .GroupBy(item => item.UserId)
