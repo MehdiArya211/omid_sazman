@@ -331,6 +331,15 @@ namespace VisitorManagment.Core.Services.Interfaces
             double? mablaghVamMohaghaghShode,
             int roleTypeId);
 
+        /// <summary>اعمال تغییرات هامش روی درخواست پیگیری‌شده، با امکان ذخیره در تراکنش فراخوان.</summary>
+        BaseResult EditFileWhenSendHamesh(
+            Files file,
+            int actionTypeId,
+            double? mablaghVamDarkhasti,
+            double? mablaghVamMohaghaghShode,
+            int roleTypeId,
+            bool saveChanges);
+
         #endregion
 
         #region ویرایش پرسنل
