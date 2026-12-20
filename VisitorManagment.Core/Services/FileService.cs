@@ -3009,38 +3009,43 @@ namespace VisitorManagment.Core.Services
         public BaseResult EditFileWhenSendHamesh(int fileId, int actionTypeId, double? mablaghVamDarkhasti, double? mablaghVamMohaghaghShode, int roleTypeId)
         {
             var file = GetFileByFileId(fileId);
+            return file == null
+                ? new BaseResult { Message = "درخواست یافت نشد.", Status = false }
+                : EditFileWhenSendHamesh(file, actionTypeId, mablaghVamDarkhasti, mablaghVamMohaghaghShode, roleTypeId, true);
+        }
+
+        public BaseResult EditFileWhenSendHamesh(Files file, int actionTypeId, double? mablaghVamDarkhasti, double? mablaghVamMohaghaghShode, int roleTypeId, bool saveChanges)
+        {
+            if (file == null)
+                return new BaseResult { Message = "درخواست یافت نشد.", Status = false };
 
             file.ActionTypeId = actionTypeId;
             file.SumMablaghVamDarkhasti = mablaghVamDarkhasti;
             file.MablaghVamMohaghaghSode = mablaghVamMohaghaghShode;
 
             if (roleTypeId == SystemRoleTypes.UnitCommand)
-            {
                 file.IsMoavenatAnswered = true;
-            }
 
-            _context.Update(file);
-
-            var result = _context.SaveChanges();
-
-            if (result != 0)
+            if (!saveChanges)
             {
                 return new BaseResult
                 {
-                    Message = "ویرایش  موفق",
+                    Message = "تغییرات درخواست برای ذخیره در تراکنش آماده شد.",
                     Model = file,
                     Status = true
                 };
-
             }
 
+            if (_context.Entry(file).State == EntityState.Detached)
+                _context.Update(file);
+
+            var result = _context.SaveChanges();
             return new BaseResult
             {
-                Message = "ویرایش  ناموفق",
+                Message = result != 0 ? "ویرایش موفق" : "ویرایش ناموفق",
                 Model = file,
-                Status = false
+                Status = result != 0
             };
-
         }
 
         #endregion
