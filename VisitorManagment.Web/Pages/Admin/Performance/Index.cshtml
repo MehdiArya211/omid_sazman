@@ -1,0 +1,63 @@
+@page
+@model VisitorManagment.Web.Pages.Admin.Performance.IndexModel
+@{
+    ViewData["Title"] = "پایش عملکرد سامانه";
+    var total = Math.Max(1, Model.TotalRequests);
+}
+<style>
+.performance-page{direction:rtl;color:#25344a}.performance-hero{background:linear-gradient(120deg,#153f72,#315dd7 62%,#6f8ef0);color:#fff;border-radius:22px;padding:26px 30px;margin:12px 0 22px;box-shadow:0 12px 30px rgba(37,76,151,.18)}.performance-hero h1{font-size:25px;margin:0 0 8px}.performance-hero p{margin:0;opacity:.85}.performance-meta{font-size:12px;opacity:.8;margin-top:12px}.performance-filter,.performance-card,.performance-table{background:#fff;border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 6px 18px rgba(31,53,88,.045)}.performance-filter{padding:16px;margin-bottom:18px}.performance-filter form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.performance-filter label{display:block;color:#6b7890;font-size:12px;margin-bottom:6px}.performance-filter input{border:1px solid #dce4ef;border-radius:10px;padding:9px 12px;background:#fbfcfe}.performance-filter button{border:0;border-radius:10px;padding:10px 20px;background:#2856cf;color:#fff;font-weight:600}.performance-grid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-bottom:18px}.performance-card{padding:18px}.performance-card small{color:#718096;display:block;margin-bottom:10px}.performance-card strong{font-size:24px;color:#213b65}.performance-card em{display:block;font-style:normal;color:#8a95a8;font-size:12px;margin-top:5px}.performance-table{padding:18px;overflow:auto}.performance-table h2{font-size:17px;margin:0 0 14px}.performance-table table{width:100%;border-collapse:collapse;min-width:880px}.performance-table th,.performance-table td{padding:11px 9px;border-bottom:1px solid #edf0f5;text-align:right;font-size:13px}.performance-table th{color:#68758a;background:#f8fafd}.endpoint-name{max-width:320px;overflow-wrap:anywhere}.load-track{background:#edf1f8;height:8px;border-radius:20px;min-width:100px;overflow:hidden}.load-track span{height:100%;display:block;background:linear-gradient(90deg,#4c7ce5,#7c5bd6);border-radius:20px}.perf-badge{border-radius:20px;padding:4px 9px;background:#e8f7ef;color:#178350;font-size:11px}.perf-badge.warn{background:#fff2e4;color:#bb6718}.perf-note{color:#76839a;font-size:12px;margin:16px 3px 4px;line-height:1.9}.empty{padding:30px;text-align:center;color:#8390a5}
+@@media(max-width:900px){.performance-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}@@media(max-width:560px){.performance-grid{grid-template-columns:1fr 1fr}.performance-hero{padding:20px}.performance-card strong{font-size:20px}}
+</style>
+<div class="performance-page">
+    <section class="performance-hero">
+        <h1><i class="ti-pulse"></i> پایش عملکرد سامانه</h1>
+        <p>نمای لحظه‌ای ترافیک، زمان پاسخ صفحات و سهم دیتابیس در کندی درخواست‌ها</p>
+        <div class="performance-meta">شروع جمع‌آوری این نوبت: @Model.StartedAtUtc.ToString("yyyy/MM/dd HH:mm:ss") UTC · نمونه‌های نگهداری‌شده: @Model.SampleCount.ToString("N0") · درخواست‌های در حال اجرا: @Model.ActiveRequests</div>
+    </section>
+
+    <section class="performance-filter">
+        <form method="get">
+            <div><label for="fromDate">از تاریخ (UTC)</label><input id="fromDate" name="fromDate" type="date" value="@Model.FromDate.ToString("yyyy-MM-dd")" /></div>
+            <div><label for="toDate">تا تاریخ (UTC)</label><input id="toDate" name="toDate" type="date" value="@Model.ToDate.ToString("yyyy-MM-dd")" /></div>
+            <button type="submit"><i class="ti-filter"></i> اعمال فیلتر</button>
+        </form>
+    </section>
+
+    <section class="performance-grid">
+        <div class="performance-card"><small>کل درخواست‌ها</small><strong>@Model.TotalRequests.ToString("N0")</strong><em>در بازهٔ انتخابی</em></div>
+        <div class="performance-card"><small>میانگین زمان پاسخ</small><strong>@Model.AverageMilliseconds.ToString("N0") ms</strong><em>صدک ۹۵: @Model.P95Milliseconds.ToString("N0") ms</em></div>
+        <div class="performance-card"><small>درخواست‌های کند</small><strong>@Model.SlowRequests.ToString("N0")</strong><em>بیش از ۲ ثانیه: @((Model.TotalRequests == 0 ? 0 : Model.SlowRequests * 100d / total).ToString("N1"))٪</em></div>
+        <div class="performance-card"><small>خطاهای سرور</small><strong>@Model.FailedRequests.ToString("N0")</strong><em>پاسخ‌های ۵۰۰ به بالا</em></div>
+        <div class="performance-card"><small>میانگین زمان SQL</small><strong>@Model.SqlAverageMilliseconds.ToString("N0") ms</strong><em>مجموع SQL نسبت به زمان درخواست: @Model.SqlSharePercent.ToString("N1")٪</em></div>
+    </section>
+
+    <section class="performance-table">
+        <h2>بخش‌های پرهزینه در بازهٔ انتخابی</h2>
+        @if (Model.Endpoints.Count == 0)
+        {
+            <div class="empty">برای این بازه داده‌ای ثبت نشده است. پایش از زمان اجرای فعلی برنامه آغاز می‌شود.</div>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>مسیر / عملیات</th><th>تعداد</th><th>میانگین</th><th>صدک ۹۵</th><th>میانگین SQL</th><th>میانگین کوئری</th><th>خطا / کند</th><th>بار تجمعی</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Endpoints)
+                {
+                    <tr>
+                        <td class="endpoint-name">@item.Name</td>
+                        <td>@item.Count.ToString("N0")</td>
+                        <td>@item.AverageMilliseconds.ToString("N0") ms</td>
+                        <td>@item.P95Milliseconds.ToString("N0") ms</td>
+                        <td>@item.AverageSqlMilliseconds.ToString("N0") ms</td>
+                        <td>@item.AverageSqlCommands.ToString("N1")</td>
+                        <td><span class="perf-badge @(item.Errors > 0 || item.Slow > 0 ? "warn" : "")">@item.Errors / @item.Slow</span></td>
+                        <td><div class="load-track"><span style="width:@Math.Min(100, item.TotalMilliseconds * 100d / Model.MaxEndpointTotalMilliseconds)%"></span></div></td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+        }
+        <p class="perf-note">این پایش در حافظهٔ برنامه نگهداری می‌شود و حداکثر ۱۵٬۰۰۰ درخواست یا ۲۴ ساعت اخیر را ثبت می‌کند. پس از راه‌اندازی مجدد برنامه، تاریخچه پاک می‌شود. متن SQL، پارامترها، نام کاربری و اطلاعات فرم ذخیره نمی‌شوند. «کند» یعنی زمان پاسخ بیش از ۲ ثانیه.</p>
+    </section>
+</div>
