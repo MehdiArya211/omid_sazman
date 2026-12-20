@@ -187,6 +187,18 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
             return RedirectToPage(new { fromDate, toDate });
         }
 
+        public string DurationLabel(double milliseconds) => milliseconds >= 1000
+            ? (milliseconds / 1000d).ToString("N1") + " ثانیه"
+            : milliseconds.ToString("N0") + " ms";
+
+        public string EndpointStatus(EndpointMetricRow item)
+        {
+            if (item.Errors > 0) return "خطادار";
+            if (item.Slow > 0 || item.AverageMilliseconds >= 2000) return "کند";
+            if (item.AverageMilliseconds >= 1000 || item.P95Milliseconds >= 2000) return "نیازمند بررسی";
+            return "عادی";
+        }
+
         private bool IsSystemAdministrator() =>
             User.FindFirst("RoleTypeId")?.Value == SystemRoleTypes.SystemAdministrator.ToString();
 
