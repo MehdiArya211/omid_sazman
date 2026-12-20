@@ -118,10 +118,10 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         public double AverageSqlMilliseconds { get; set; }
         public double AverageSqlCommands { get; set; }
     }
-}
     public sealed class TimelineMetricPoint
     {
         public string Label { get; set; }
         public int RequestCount { get; set; }
         public double AverageMilliseconds { get; set; }
     }
+}
