@@ -1,0 +1,127 @@
+@page
+@model VisitorManagment.Web.Pages.Admin.Attachments.IndexModel
+@{
+    ViewData["Title"] = "مدیریت پیوست‌ها";
+}
+<style>
+.attach-page{direction:rtl;color:#26364b}.attach-hero{padding:24px 28px;border-radius:20px;background:linear-gradient(120deg,#164b73,#167a89 65%,#2696a5);color:#fff;margin:14px 0 20px;box-shadow:0 12px 30px rgba(18,77,112,.16)}.attach-hero h1{font-size:24px;margin:0 0 8px}.attach-hero p{margin:0;opacity:.88}.attach-filter,.attach-table{background:#fff;border:1px solid #e6ebf2;border-radius:16px;padding:18px;margin-bottom:18px;box-shadow:0 5px 18px rgba(25,49,81,.045)}.attach-filter form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.attach-filter label{display:block;color:#6b7890;font-size:12px;margin:0 0 6px}.attach-filter input,.attach-filter select{min-width:145px;border:1px solid #dce4ef;border-radius:9px;padding:9px 11px;background:#fbfcfe}.attach-filter button,.attach-action{border:0;border-radius:9px;padding:9px 14px;font-weight:600;text-decoration:none;display:inline-block}.attach-primary{background:#285bd4;color:#fff}.attach-reset{background:#eef2f8;color:#42536b}.attach-table{overflow:auto}.attach-table table{width:100%;min-width:950px;border-collapse:collapse}.attach-table th,.attach-table td{padding:12px 10px;text-align:right;border-bottom:1px solid #edf0f5;font-size:13px}.attach-table th{background:#f7f9fc;color:#68758a}.attach-kind{display:inline-block;border-radius:20px;padding:5px 10px;background:#e8f4fb;color:#126887;font-size:12px}.attach-kind.pay{background:#fff3e5;color:#a95c14}.attach-actions{white-space:nowrap}.attach-actions a,.attach-actions button{margin-left:5px}.attach-preview-btn{background:#e8f4f4;color:#08776c;border:0;border-radius:9px;padding:8px 11px}.attach-download{background:#285bd4;color:#fff}.attach-empty{text-align:center;color:#8390a5;padding:30px}.attach-pager{display:flex;justify-content:center;align-items:center;gap:12px;margin-top:16px}.attach-pager a{border:1px solid #dce4ef;border-radius:8px;padding:7px 12px;color:#285bd4;text-decoration:none}.attach-pager span{color:#66758b;font-size:13px}.attach-modal{display:none;position:fixed;inset:0;z-index:2000;background:rgba(15,27,42,.86);align-items:center;justify-content:center;padding:24px}.attach-modal.open{display:flex}.attach-modal-box{background:#fff;border-radius:14px;max-width:94vw;max-height:92vh;width:1100px;display:flex;flex-direction:column;overflow:hidden}.attach-modal-head{padding:10px 14px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #e7ebf1}.attach-modal-tools{display:flex;gap:7px;align-items:center}.attach-modal-tools button{border:0;border-radius:8px;background:#eef2f7;padding:7px 11px;color:#26364b}.attach-modal-close{font-size:22px;line-height:1}.attach-modal-content{height:calc(92vh - 55px);overflow:auto;background:#202632;display:flex;align-items:center;justify-content:center}.attach-modal-content img{max-width:100%;max-height:100%;object-fit:contain;transform-origin:center center}.attach-modal-content iframe{width:100%;height:100%;border:0;background:#fff}.attach-note{color:#75839a;font-size:12px;margin:14px 2px 0}
+@@media(max-width:700px){.attach-hero{padding:19px}.attach-hero h1{font-size:20px}.attach-filter input,.attach-filter select{width:100%}.attach-filter form>div{flex:1 1 100%}.attach-modal{padding:8px}.attach-modal-box{width:100%;max-width:100%;max-height:96vh}.attach-modal-content{height:calc(96vh - 55px)}}
+</style>
+<div class="attach-page">
+    <section class="attach-hero">
+        <h1><i class="ti-paperclip" aria-hidden="true"></i> مدیریت پیوست‌ها</h1>
+        <p>جست‌وجو، مشاهده و دریافت مدارک درخواست‌ها و فیش‌های حقوقی</p>
+    </section>
+    <section class="attach-filter">
+        @if (!string.IsNullOrWhiteSpace(Model.ErrorMessage)) { <div class="alert alert-danger">@Model.ErrorMessage</div> }
+        <form method="get">
+            <div><label for="Search">کد پرسنلی، نام، یگان یا شماره درخواست</label><input id="Search" name="Search" value="@Model.Search" /></div>
+            <div><label for="Kind">نوع فایل</label><select id="Kind" name="Kind">
+                <option value="">همه فایل‌ها</option>
+                <option value="document" selected="@(Model.Kind == "document" ? "selected" : null)">مدرک درخواست</option>
+                <option value="payslip" selected="@(Model.Kind == "payslip" ? "selected" : null)">فیش حقوقی</option>
+                <option value="dastor" selected="@(Model.Kind == "dastor" ? "selected" : null)">اسکن دستور</option>
+                <option value="instruction" selected="@(Model.Kind == "instruction" ? "selected" : null)">پیوست تکمیلی</option>
+            </select></div>
+            <div><label for="FromDate">از تاریخ شمسی</label><input id="FromDate" name="FromDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" value="@Model.FromDate" /></div>
+            <div><label for="ToDate">تا تاریخ شمسی</label><input id="ToDate" name="ToDate" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۳۰" value="@Model.ToDate" /></div>
+            <button type="submit" class="attach-primary"><i class="ti-filter"></i> جست‌وجو</button>
+            <a asp-page="./Index" class="attach-action attach-reset">پاک‌کردن فیلتر</a>
+        </form>
+        <p class="attach-note">نام ذخیره‌شدهٔ فایل‌ها شناسه‌ای است؛ عنوان و شماره درخواست برای خوانایی نمایش داده می‌شود. در این صفحه فایلی حذف نمی‌شود.</p>
+    </section>
+    <section class="attach-table">
+        @if (Model.Items.Count == 0)
+        {
+            <div class="attach-empty">فایلی با این مشخصات پیدا نشد.</div>
+        }
+        else
+        {
+            <table>
+                <thead><tr><th>نوع پیوست</th><th>شماره درخواست</th><th>نام و نام خانوادگی</th><th>کد پرسنلی</th><th>درجه</th><th>یگان</th><th>تاریخ ثبت</th><th>قالب</th><th>عملیات</th></tr></thead>
+                <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    var previewUrl = Url.Page("./Index", "Preview", new { fileId = item.FileId, kind = item.Kind, attachmentId = item.AttachmentId });
+                    var downloadUrl = Url.Page("./Index", "Download", new { fileId = item.FileId, kind = item.Kind, attachmentId = item.AttachmentId });
+                    <tr>
+                        <td><span class="attach-kind @(item.Kind == "payslip" ? "pay" : "")">@Model.KindTitle(item.Kind)</span></td>
+                        <td>#@item.FileId</td><td>@item.FullName</td><td>@item.PersonalCode</td><td>@item.RankTitle</td><td>@item.UnitTitle</td>
+                        <td>@Model.PersianDate(item.RegDate)</td><td>@item.Extension</td>
+                        <td class="attach-actions">
+                            @if (Model.CanPreview(item))
+                            {
+                                <button type="button" class="attach-preview-btn js-attach-preview" data-url="@previewUrl" data-extension="@item.Extension">مشاهده</button>
+                            }
+                            <a class="attach-action attach-download" href="@downloadUrl"><i class="ti-download"></i> دانلود</a>
+                        </td>
+                    </tr>
+                }
+                </tbody>
+            </table>
+            <div class="attach-pager">
+                @if (Model.PageNumber > 1) { <a asp-page="./Index" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-fromDate="@Model.FromDate" asp-route-toDate="@Model.ToDate" asp-route-pageNumber="@(Model.PageNumber - 1)">قبلی</a> }
+                <span>صفحه @Model.PageNumber از @Model.PageCount · @Model.TotalCount.ToString("N0") فایل</span>
+                @if (Model.PageNumber < Model.PageCount) { <a asp-page="./Index" asp-route-search="@Model.Search" asp-route-kind="@Model.Kind" asp-route-fromDate="@Model.FromDate" asp-route-toDate="@Model.ToDate" asp-route-pageNumber="@(Model.PageNumber + 1)">بعدی</a> }
+            </div>
+        }
+    </section>
+</div>
+<div class="attach-modal" id="attachmentPreviewModal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش پیوست">
+    <div class="attach-modal-box">
+        <div class="attach-modal-head"><strong>پیش‌نمایش پیوست</strong><div class="attach-modal-tools">
+            <button type="button" id="attachmentZoomOut" aria-label="کوچک‌نمایی">−</button>
+            <button type="button" id="attachmentZoomReset">اندازه عادی</button>
+            <button type="button" id="attachmentZoomIn" aria-label="بزرگ‌نمایی">+</button>
+            <button type="button" id="attachmentPreviewClose" class="attach-modal-close" aria-label="بستن">×</button>
+        </div></div>
+        <div class="attach-modal-content" id="attachmentPreviewContent"></div>
+    </div>
+</div>
+@section Scripts {
+<script>
+(function () {
+    var modal = document.getElementById('attachmentPreviewModal');
+    var content = document.getElementById('attachmentPreviewContent');
+    var zoom = 1;
+    function setZoom(value) {
+        zoom = Math.max(0.25, Math.min(4, value));
+        var image = content.querySelector('img');
+        if (image) image.style.transform = 'scale(' + zoom + ')';
+    }
+    function closePreview() {
+        modal.classList.remove('open');
+        content.innerHTML = '';
+        document.body.style.overflow = '';
+        zoom = 1;
+    }
+    document.addEventListener('click', function (event) {
+        var button = event.target;
+        while (button && button !== document && !(button.classList && button.classList.contains('js-attach-preview'))) button = button.parentNode;
+        if (!button || button === document) return;
+        content.innerHTML = '';
+        zoom = 1;
+        var url = button.getAttribute('data-url');
+        if ((button.getAttribute('data-extension') || '').toLowerCase() === '.pdf') {
+            var frame = document.createElement('iframe');
+            frame.setAttribute('title', 'پیش‌نمایش فایل PDF');
+            frame.src = url;
+            content.appendChild(frame);
+        } else {
+            var image = document.createElement('img');
+            image.src = url;
+            image.alt = 'تصویر پیوست درخواست';
+            content.appendChild(image);
+        }
+        modal.classList.add('open');
+        document.body.style.overflow = 'hidden';
+    });
+    document.getElementById('attachmentZoomIn').addEventListener('click', function () { setZoom(zoom + 0.25); });
+    document.getElementById('attachmentZoomOut').addEventListener('click', function () { setZoom(zoom - 0.25); });
+    document.getElementById('attachmentZoomReset').addEventListener('click', function () { setZoom(1); });
+    document.getElementById('attachmentPreviewClose').addEventListener('click', closePreview);
+    modal.addEventListener('click', function (event) { if (event.target === modal) closePreview(); });
+    document.addEventListener('keydown', function (event) { if (event.key === 'Escape' || event.keyCode === 27) closePreview(); });
+}());
+</script>
+}
