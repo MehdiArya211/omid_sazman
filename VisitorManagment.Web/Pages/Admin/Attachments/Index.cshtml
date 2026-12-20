@@ -51,7 +51,7 @@
                         <td class="attach-actions">
                             @if (Model.CanPreview(item))
                             {
-                                <button type="button" class="attach-preview-btn js-attach-preview" data-url="@previewUrl" data-extension="@item.Extension">مشاهده</button>
+                                <button type="button" class="attach-preview-btn js-attach-preview" data-url="@previewUrl" data-extension="@item.Extension" data-owner="@item.FullName" data-personal-code="@item.PersonalCode" data-file-id="@item.FileId">مشاهده</button>
                             }
                             <a class="attach-action attach-download" href="@downloadUrl"><i class="ti-download"></i> دانلود</a>
                         </td>
@@ -69,7 +69,7 @@
 </div>
 <div class="attach-modal" id="attachmentPreviewModal" role="dialog" aria-modal="true" aria-label="پیش‌نمایش پیوست">
     <div class="attach-modal-box">
-        <div class="attach-modal-head"><strong>پیش‌نمایش پیوست</strong><div class="attach-modal-tools">
+        <div class="attach-modal-head"><strong id="attachmentPreviewTitle">پیش‌نمایش پیوست</strong><div class="attach-modal-tools">
             <button type="button" id="attachmentZoomOut" aria-label="کوچک‌نمایی">−</button>
             <button type="button" id="attachmentZoomReset">اندازه عادی</button>
             <button type="button" id="attachmentZoomIn" aria-label="بزرگ‌نمایی">+</button>
@@ -84,6 +84,7 @@
     var modal = document.getElementById('attachmentPreviewModal');
     var content = document.getElementById('attachmentPreviewContent');
     var zoom = 1;
+    var previewTitle = document.getElementById('attachmentPreviewTitle');
     function setZoom(value) {
         zoom = Math.max(0.25, Math.min(4, value));
         var image = content.querySelector('img');
@@ -92,6 +93,7 @@
     function closePreview() {
         modal.classList.remove('open');
         content.innerHTML = '';
+        previewTitle.textContent = 'پیش‌نمایش پیوست';
         document.body.style.overflow = '';
         zoom = 1;
     }
@@ -102,6 +104,10 @@
         content.innerHTML = '';
         zoom = 1;
         var url = button.getAttribute('data-url');
+        var ownerName = button.getAttribute('data-owner') || 'نامشخص';
+        var personalCode = button.getAttribute('data-personal-code') || 'نامشخص';
+        var requestId = button.getAttribute('data-file-id') || '';
+        previewTitle.textContent = 'درخواست #' + requestId + ' | ' + ownerName + ' | کد پرسنلی: ' + personalCode;
         if ((button.getAttribute('data-extension') || '').toLowerCase() === '.pdf') {
             var frame = document.createElement('iframe');
             frame.setAttribute('title', 'پیش‌نمایش فایل PDF');
