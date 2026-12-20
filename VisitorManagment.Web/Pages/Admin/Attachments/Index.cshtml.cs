@@ -43,8 +43,15 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
             if (!IsSystemAdministrator()) return Forbid();
             Search = NormalizeDigits((Search ?? string.Empty).Trim()).Replace('\u200c', ' ');
             Kind = (Kind ?? string.Empty).Trim().ToLowerInvariant();
-            if (Kind != "" && Kind != "document" && Kind != "payslip" && Kind != "instruction" && Kind != "dastor")
-                Kind = string.Empty;
+            var selectedKindCode = 0;
+            switch (Kind)
+            {
+                case "document": selectedKindCode = 1; break;
+                case "payslip": selectedKindCode = 2; break;
+                case "dastor": selectedKindCode = 3; break;
+                case "instruction": selectedKindCode = 4; break;
+                default: Kind = string.Empty; break;
+            }
 
             DateTime? from = null, toExclusive = null;
             if (!string.IsNullOrWhiteSpace(FromDate))
@@ -63,25 +70,25 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
 
             IQueryable<AttachmentRow> query =
                 _context.Files.AsNoTracking().Where(f => f.Attachment != null && f.Attachment != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, Kind = "document", StoredName = f.Attachment,
+                    .Select(f => new AttachmentRow { FileId = f.Id, KindCode = 1, StoredName = Convert.ToString((object)f.Attachment),
                         RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
                         LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle })
                 .Concat(_context.Files.AsNoTracking().Where(f => f.FishAttachment != null && f.FishAttachment != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, Kind = "payslip", StoredName = f.FishAttachment,
+                    .Select(f => new AttachmentRow { FileId = f.Id, KindCode = 2, StoredName = Convert.ToString((object)f.FishAttachment),
                         RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
                         LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
                 .Concat(_context.Files.AsNoTracking().Where(f => f.AttachDastor != null && f.AttachDastor != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, Kind = "dastor", StoredName = f.AttachDastor,
+                    .Select(f => new AttachmentRow { FileId = f.Id, KindCode = 3, StoredName = Convert.ToString((object)f.AttachDastor),
                         RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
                         LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
                 .Concat(_context.FileAttachments.AsNoTracking()
                     .Where(a => a.FileUplodeAttacmentDastor != null && a.FileUplodeAttacmentDastor != "")
-                    .Select(a => new AttachmentRow { FileId = a.FileId, AttachmentId = a.Id, Kind = "instruction",
-                        StoredName = a.FileUplodeAttacmentDastor, RegDate = a.File.RegDate,
+                    .Select(a => new AttachmentRow { FileId = a.FileId, AttachmentId = a.Id, KindCode = 4,
+                        StoredName = Convert.ToString((object)a.FileUplodeAttacmentDastor), RegDate = a.File.RegDate,
                         PersonalCode = a.File.PersonalCode, FirstName = a.File.FirstName,
                         LastName = a.File.LastName, RankTitle = a.File.RankTitle, UnitTitle = a.File.UnitTitle }));
 
-            if (!string.IsNullOrEmpty(Kind)) query = query.Where(x => x.Kind == Kind);
+            if (selectedKindCode > 0) query = query.Where(x => x.KindCode == selectedKindCode);
             if (from.HasValue) query = query.Where(x => x.RegDate >= from.Value);
             if (toExclusive.HasValue) query = query.Where(x => x.RegDate < toExclusive.Value);
             if (!string.IsNullOrEmpty(Search))
@@ -253,7 +260,20 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
     {
         public int FileId { get; set; }
         public int? AttachmentId { get; set; }
-        public string Kind { get; set; }
+        public int KindCode { get; set; }
+        public string Kind
+        {
+            get
+            {
+                switch (KindCode)
+                {
+                    case 2: return "payslip";
+                    case 3: return "dastor";
+                    case 4: return "instruction";
+                    default: return "document";
+                }
+            }
+        }
         public string StoredName { get; set; }
         public DateTime RegDate { get; set; }
         public string PersonalCode { get; set; }
