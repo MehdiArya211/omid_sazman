@@ -29,6 +29,9 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         public double SqlAverageMilliseconds { get; private set; }
         public double SqlSharePercent { get; private set; }
         public List<EndpointMetricRow> Endpoints { get; private set; } = new List<EndpointMetricRow>();
+        public List<TimelineMetricPoint> Timeline { get; private set; } = new List<TimelineMetricPoint>();
+        public bool TimelineIsHourly { get; private set; }
+        public int MaxTimelineRequests => Timeline.Count == 0 ? 1 : Math.Max(1, Timeline.Max(item => item.RequestCount));
         public double MaxEndpointTotalMilliseconds => Endpoints.Count == 0 ? 1 : Math.Max(1, Endpoints.Max(item => item.TotalMilliseconds));
 
         public IActionResult OnGet(DateTime? fromDate, DateTime? toDate)
@@ -54,6 +57,20 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
             SqlAverageMilliseconds = withSql.Count == 0 ? 0 : withSql.Average(item => item.SqlDurationMilliseconds);
             var totalDuration = samples.Sum(item => item.DurationMilliseconds);
             SqlSharePercent = totalDuration <= 0 ? 0 : samples.Sum(item => item.SqlDurationMilliseconds) * 100d / totalDuration;
+
+            TimelineIsHourly = (ToDate - FromDate).TotalDays <= 2;
+            Timeline = samples
+                .GroupBy(item => TimelineIsHourly
+                    ? new DateTime(item.CompletedAtUtc.Year, item.CompletedAtUtc.Month, item.CompletedAtUtc.Day, item.CompletedAtUtc.Hour, 0, 0, DateTimeKind.Utc)
+                    : item.CompletedAtUtc.Date)
+                .OrderBy(group => group.Key)
+                .Select(group => new TimelineMetricPoint
+                {
+                    Label = TimelineIsHourly ? group.Key.ToString("MM/dd HH:mm") : group.Key.ToString("MM/dd"),
+                    RequestCount = group.Count(),
+                    AverageMilliseconds = group.Average(item => item.DurationMilliseconds)
+                })
+                .ToList();
 
             Endpoints = samples
                 .GroupBy(item => item.Method + " " + item.Route)
@@ -102,3 +119,9 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         public double AverageSqlCommands { get; set; }
     }
 }
+    public sealed class TimelineMetricPoint
+    {
+        public string Label { get; set; }
+        public int RequestCount { get; set; }
+        public double AverageMilliseconds { get; set; }
+    }
