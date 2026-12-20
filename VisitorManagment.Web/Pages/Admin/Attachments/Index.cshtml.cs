@@ -68,36 +68,47 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
                 ErrorMessage = "تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.";
             if (!string.IsNullOrWhiteSpace(ErrorMessage)) return Page();
 
-            IQueryable<AttachmentRow> query =
-                _context.Files.AsNoTracking().Where(f => f.Attachment != null && f.Attachment != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 1, StoredName = Convert.ToString((object)f.Attachment),
-                        RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
-                        LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle })
-                .Concat(_context.Files.AsNoTracking().Where(f => f.FishAttachment != null && f.FishAttachment != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 2, StoredName = Convert.ToString((object)f.FishAttachment),
-                        RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
-                        LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
-                .Concat(_context.Files.AsNoTracking().Where(f => f.AttachDastor != null && f.AttachDastor != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 3, StoredName = Convert.ToString((object)f.AttachDastor),
-                        RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
-                        LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
-                .Concat(_context.FileAttachments.AsNoTracking()
-                    .Where(a => a.FileUplodeAttacmentDastor != null && a.FileUplodeAttacmentDastor != "")
-                    .Select(a => new AttachmentRow { FileId = a.FileId, AttachmentId = a.Id, KindCode = 4,
-                        StoredName = Convert.ToString((object)a.FileUplodeAttacmentDastor), RegDate = a.File.RegDate,
-                        PersonalCode = a.File.PersonalCode, FirstName = a.File.FirstName,
-                        LastName = a.File.LastName, RankTitle = a.File.RankTitle, UnitTitle = a.File.UnitTitle }));
-
-            if (selectedKindCode > 0) query = query.Where(x => x.KindCode == selectedKindCode);
-            if (from.HasValue) query = query.Where(x => x.RegDate >= from.Value);
-            if (toExclusive.HasValue) query = query.Where(x => x.RegDate < toExclusive.Value);
-            if (!string.IsNullOrEmpty(Search))
+            // EF Core 5 cannot combine attachment columns with different SQL store types
+            // in a set operation. Keep each source independent and merge only materialized rows.
+            var sources = new (int KindCode, IQueryable<AttachmentRow> Query)[]
             {
-                var searchTerms = Search.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
-                    .Where(term => term.Length > 0).Take(6).ToArray();
+                (1, _context.Files.AsNoTracking().Where(f => f.Attachment != null && f.Attachment != "")
+                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 1, StoredName = f.Attachment,
+                        RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
+                        LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle })),
+                (2, _context.Files.AsNoTracking().Where(f => f.FishAttachment != null && f.FishAttachment != "")
+                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 2, StoredName = f.FishAttachment,
+                        RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
+                        LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle })),
+                (3, _context.Files.AsNoTracking().Where(f => f.AttachDastor != null && f.AttachDastor != "")
+                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 3, StoredName = f.AttachDastor,
+                        RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
+                        LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle })),
+                (4, _context.FileAttachments.AsNoTracking()
+                    .Where(a => a.FileUplodeAttacmentDastor != null && a.FileUplodeAttacmentDastor != "")
+                    .Join(_context.Files.AsNoTracking(), a => a.FileId, f => f.Id, (a, f) =>
+                        new AttachmentRow { FileId = a.FileId, AttachmentId = a.Id, KindCode = 4,
+                            StoredName = a.FileUplodeAttacmentDastor, RegDate = f.RegDate,
+                            PersonalCode = f.PersonalCode, FirstName = f.FirstName,
+                            LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
+            };
+
+            var searchTerms = Search.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
+                .Take(6).ToArray();
+            var matchingSources = new List<(int KindCode, IQueryable<AttachmentRow> Query)>();
+            TotalCount = 0;
+            foreach (var source in sources)
+            {
+                if (selectedKindCode > 0 && source.KindCode != selectedKindCode) continue;
+
+                var query = source.Query;
+                if (from.HasValue) query = query.Where(x => x.RegDate >= from.Value);
+                if (toExclusive.HasValue) query = query.Where(x => x.RegDate < toExclusive.Value);
+
                 if (searchTerms.Length == 1 && int.TryParse(searchTerms[0], out var numericSearch))
                 {
-                    query = query.Where(x => x.FileId == numericSearch || (x.PersonalCode ?? "").Contains(searchTerms[0]));
+                    var term = searchTerms[0];
+                    query = query.Where(x => x.FileId == numericSearch || (x.PersonalCode ?? "").Contains(term));
                 }
                 else
                 {
@@ -112,13 +123,43 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
                             (x.UnitTitle ?? "").Contains(currentTerm));
                     }
                 }
+
+                // Execute database operations sequentially on the shared DbContext.
+                var count = await query.CountAsync(HttpContext.RequestAborted);
+                TotalCount += count;
+                if (count > 0) matchingSources.Add((source.KindCode, query));
             }
 
-            TotalCount = await query.CountAsync();
             PageCount = Math.Max(1, (int)Math.Ceiling(TotalCount / (double)PageSize));
             PageNumber = Math.Max(1, Math.Min(PageNumber, PageCount));
-            Items = await query.OrderByDescending(x => x.RegDate).ThenByDescending(x => x.FileId)
-                .Skip((PageNumber - 1) * PageSize).Take(PageSize).ToListAsync();
+            if (matchingSources.Count == 0) return Page();
+
+            var offset = (PageNumber - 1) * PageSize;
+            var rows = new List<AttachmentRow>();
+            // No source can contribute a row beyond this prefix to the requested global page.
+            var prefixLength = offset + Math.Min(PageSize, TotalCount - offset);
+            foreach (var source in matchingSources)
+            {
+                var ordered = source.Query.OrderByDescending(x => x.RegDate).ThenByDescending(x => x.FileId);
+                // KindCode is constant per source, and only supplementary attachments have an ID.
+                if (source.KindCode == 4) ordered = ordered.ThenByDescending(x => x.AttachmentId);
+
+                if (matchingSources.Count == 1)
+                {
+                    // Single-kind searches can be paginated entirely in SQL.
+                    Items = await ordered.Skip(offset).Take(PageSize).ToListAsync(HttpContext.RequestAborted);
+                    return Page();
+                }
+
+                rows.AddRange(await ordered.Take(prefixLength).ToListAsync(HttpContext.RequestAborted));
+            }
+
+            // Stable tie-breakers keep distinct attachments to the same request on consistent pages.
+            Items = rows.OrderByDescending(x => x.RegDate)
+                .ThenByDescending(x => x.FileId)
+                .ThenByDescending(x => x.KindCode)
+                .ThenByDescending(x => x.AttachmentId)
+                .Skip(offset).Take(PageSize).ToList();
             return Page();
         }
 
