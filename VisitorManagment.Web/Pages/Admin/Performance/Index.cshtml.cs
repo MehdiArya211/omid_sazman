@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Text;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.Mvc.RazorPages;
@@ -121,6 +122,59 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
                 .ToList();
 
             return Page();
+        }
+
+        public IActionResult OnGetExport(string fromDate, string toDate)
+        {
+            if (!IsSystemAdministrator()) return Forbid();
+
+            OnGet(fromDate, toDate);
+            if (!string.IsNullOrWhiteSpace(DateFilterError))
+                return BadRequest(DateFilterError);
+
+            var csv = new StringBuilder();
+            csv.AppendLine("sep=,");
+            csv.AppendLine("نوع,مسیر یا شاخص,تعداد درخواست,خطا,کند بیش از ۲ ثانیه,میانگین زمان پاسخ (ms),صدک ۹۵ (ms),میانگین زمان SQL (ms),میانگین تعداد کوئری,بار تجمعی (ms)");
+            csv.AppendLine(string.Join(",",
+                Csv("شاخص کلی"),
+                Csv("بازه " + FromDate + " تا " + ToDate),
+                TotalRequests.ToString(CultureInfo.InvariantCulture),
+                FailedRequests.ToString(CultureInfo.InvariantCulture),
+                SlowRequests.ToString(CultureInfo.InvariantCulture),
+                Number(AverageMilliseconds),
+                Number(P95Milliseconds),
+                Number(SqlAverageMilliseconds),
+                "",
+                Number(Endpoints.Sum(item => item.TotalMilliseconds))));
+
+            foreach (var item in Endpoints)
+            {
+                csv.AppendLine(string.Join(",",
+                    Csv("عملیات"),
+                    Csv(item.Name),
+                    item.Count.ToString(CultureInfo.InvariantCulture),
+                    item.Errors.ToString(CultureInfo.InvariantCulture),
+                    item.Slow.ToString(CultureInfo.InvariantCulture),
+                    Number(item.AverageMilliseconds),
+                    Number(item.P95Milliseconds),
+                    Number(item.AverageSqlMilliseconds),
+                    Number(item.AverageSqlCommands),
+                    Number(item.TotalMilliseconds)));
+            }
+
+            var bytes = Encoding.UTF8.GetPreamble().Concat(Encoding.UTF8.GetBytes(csv.ToString())).ToArray();
+            var fileName = "Performance_" + FromDate.Replace('/', '-') + "_" + ToDate.Replace('/', '-') + ".csv";
+            return File(bytes, "text/csv; charset=utf-8", fileName);
+        }
+
+        private static string Number(double value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+        private static string Csv(string value)
+        {
+            value = value ?? string.Empty;
+            if (value.Length > 0 && "=+-@\\t\\r".IndexOf(value[0]) >= 0)
+                value = "'" + value;
+            return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
 
         public IActionResult OnPostClear(string fromDate, string toDate)
