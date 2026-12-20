@@ -23,6 +23,7 @@ using VisitorManagment.DataLayer.Context;
 using VisitorManagment.Web.Filters;
 using VisitorManagment.Web.Hubs;
 using VisitorManagment.Web.Middleware;
+using VisitorManagment.Web.Services.Monitoring;
 
 namespace VisitorManagment.Web
 {
@@ -42,6 +43,9 @@ namespace VisitorManagment.Web
         public void ConfigureServices(IServiceCollection services)
         {
             services.AddRazorPages();
+            services.AddHttpContextAccessor();
+            services.AddSingleton<RequestMetricsStore>();
+            services.AddSingleton<RequestSqlMetricsInterceptor>();
             //تغییر روتینگ پیش فرض سامانه
            // services.AddMvc().AddRazorPagesOptions(options => options.Conventions.AddPageRoute("/UpdateSamane", ""));
             services.AddSignalR(options =>
@@ -87,9 +91,10 @@ namespace VisitorManagment.Web
             #endregion
 
             #region DataBase
-            services.AddDbContext<VisitorManagmentContext>(options =>
+            services.AddDbContext<VisitorManagmentContext>((serviceProvider, options) =>
             {
                 options.UseSqlServer(Configuration.GetConnectionString("Connection"));
+                options.AddInterceptors(serviceProvider.GetRequiredService<RequestSqlMetricsInterceptor>());
             });
             #endregion
 
@@ -173,6 +178,7 @@ namespace VisitorManagment.Web
             app.UseStaticFiles();
 
             app.UseRouting();
+            app.UseMiddleware<RequestMetricsMiddleware>();
             //جهت انتقال پورت از کسترل به nginx در سرور لینوکس
             app.UseForwardedHeaders(new ForwardedHeadersOptions
             {
