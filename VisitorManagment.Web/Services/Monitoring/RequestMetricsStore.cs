@@ -17,7 +17,7 @@ namespace VisitorManagment.Web.Services.Monitoring
         private int _activeRequests;
         private DateTime _startedAtUtc = DateTime.UtcNow;
 
-        public DateTime StartedAtUtc => _startedAtUtc;
+        public DateTime StartedAtUtc { get { lock (_gate) return _startedAtUtc; } }
         public int ActiveRequests => Volatile.Read(ref _activeRequests);
         public void RequestStarted() => Interlocked.Increment(ref _activeRequests);
         public void RequestFinished() => Interlocked.Decrement(ref _activeRequests);
@@ -43,6 +43,15 @@ namespace VisitorManagment.Web.Services.Monitoring
                 return _samples
                     .Where(item => item.CompletedAtUtc >= fromUtc && item.CompletedAtUtc <= toUtc)
                     .ToList();
+            }
+        }
+
+        public void Clear()
+        {
+            lock (_gate)
+            {
+                _samples.Clear();
+                _startedAtUtc = DateTime.UtcNow;
             }
         }
 
