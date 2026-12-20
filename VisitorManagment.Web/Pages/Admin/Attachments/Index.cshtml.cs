@@ -89,17 +89,21 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
                 var searchTerms = Search.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries)
                     .Where(term => term.Length > 0).Take(6).ToArray();
                 if (searchTerms.Length == 1 && int.TryParse(searchTerms[0], out var numericSearch))
-                    query = query.Where(x => x.FileId == numericSearch || x.PersonalCode.Contains(searchTerms[0]));
-
-                // هر واژهٔ نام می‌تواند در نام، نام خانوادگی، کد پرسنلی یا یگان باشد؛
-                // در نتیجه جست‌وجوی «نام خانوادگی» و نام کامل چندبخشی هر دو نتیجه می‌دهند.
-                foreach (var term in searchTerms)
                 {
-                    var currentTerm = term;
-                    query = query.Where(x => (x.PersonalCode ?? "").Contains(currentTerm) ||
-                        (x.FirstName ?? "").Contains(currentTerm) ||
-                        (x.LastName ?? "").Contains(currentTerm) ||
-                        (x.UnitTitle ?? "").Contains(currentTerm));
+                    query = query.Where(x => x.FileId == numericSearch || (x.PersonalCode ?? "").Contains(searchTerms[0]));
+                }
+                else
+                {
+                    // هر واژهٔ نام می‌تواند در نام، نام خانوادگی، کد پرسنلی یا یگان باشد؛
+                    // در نتیجه جست‌وجوی نام خانوادگی و نام کامل چندبخشی هر دو نتیجه می‌دهند.
+                    foreach (var term in searchTerms)
+                    {
+                        var currentTerm = term;
+                        query = query.Where(x => (x.PersonalCode ?? "").Contains(currentTerm) ||
+                            (x.FirstName ?? "").Contains(currentTerm) ||
+                            (x.LastName ?? "").Contains(currentTerm) ||
+                            (x.UnitTitle ?? "").Contains(currentTerm));
+                    }
                 }
             }
 
