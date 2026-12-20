@@ -314,7 +314,7 @@ namespace VisitorManagment.Core.Services.Interfaces
         /// <summary>
         /// ویرایش اطلاعات درخواست ملاقات
         /// </summary>
-        BaseResult EditFile(EditFactPersonalViewModel file);
+        BaseResult EditFile(EditFactPersonalViewModel file, bool saveChanges = true);
 
         /// <summary>
         /// به‌روزرسانی مستقیم موجودیت درخواست
@@ -347,7 +347,10 @@ namespace VisitorManagment.Core.Services.Interfaces
         /// <summary>
         /// ویرایش اطلاعات پرسنل مرتبط با درخواست
         /// </summary>
-        BaseResult EditPersonal(EditFactPersonalViewModel personal);
+        BaseResult EditPersonal(EditFactPersonalViewModel personal, bool saveChanges = true);
+
+        /// <summary>ویرایش درخواست و پرسنل مرتبط با یک بار ذخیرهٔ دیتابیس.</summary>
+        BaseResult EditRequestAndPersonal(EditFactPersonalViewModel model);
 
         /// <summary>
         /// به‌روزرسانی مستقیم موجودیت پرسنل
