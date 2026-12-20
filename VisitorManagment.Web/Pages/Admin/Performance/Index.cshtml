@@ -5,7 +5,7 @@
     var total = Math.Max(1, Model.TotalRequests);
 }
 <style>
-.performance-page{direction:rtl;color:#25344a}.performance-hero{background:linear-gradient(120deg,#153f72,#315dd7 62%,#6f8ef0);color:#fff;border-radius:22px;padding:26px 30px;margin:12px 0 22px;box-shadow:0 12px 30px rgba(37,76,151,.18)}.performance-hero h1{font-size:25px;margin:0 0 8px}.performance-hero p{margin:0;opacity:.85}.performance-meta{font-size:12px;opacity:.8;margin-top:12px}.performance-filter,.performance-card,.performance-table{background:#fff;border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 6px 18px rgba(31,53,88,.045)}.performance-filter{padding:16px;margin-bottom:18px}.performance-filter form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.performance-filter label{display:block;color:#6b7890;font-size:12px;margin-bottom:6px}.performance-filter input{border:1px solid #dce4ef;border-radius:10px;padding:9px 12px;background:#fbfcfe}.performance-filter button{border:0;border-radius:10px;padding:10px 20px;background:#2856cf;color:#fff;font-weight:600}.performance-grid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-bottom:18px}.performance-card{padding:18px}.performance-card small{color:#718096;display:block;margin-bottom:10px}.performance-card strong{font-size:24px;color:#213b65}.performance-card em{display:block;font-style:normal;color:#8a95a8;font-size:12px;margin-top:5px}.performance-table{padding:18px;overflow:auto}.performance-table h2{font-size:17px;margin:0 0 14px}.performance-table table{width:100%;border-collapse:collapse;min-width:880px}.performance-table th,.performance-table td{padding:11px 9px;border-bottom:1px solid #edf0f5;text-align:right;font-size:13px}.performance-table th{color:#68758a;background:#f8fafd}.endpoint-name{max-width:320px;overflow-wrap:anywhere}.load-track{background:#edf1f8;height:8px;border-radius:20px;min-width:100px;overflow:hidden}.load-track span{height:100%;display:block;background:linear-gradient(90deg,#4c7ce5,#7c5bd6);border-radius:20px}.perf-badge{border-radius:20px;padding:4px 9px;background:#e8f7ef;color:#178350;font-size:11px}.perf-badge.warn{background:#fff2e4;color:#bb6718}.perf-note{color:#76839a;font-size:12px;margin:16px 3px 4px;line-height:1.9}.empty{padding:30px;text-align:center;color:#8390a5}
+.performance-page{direction:rtl;color:#25344a}.performance-hero{background:linear-gradient(120deg,#153f72,#315dd7 62%,#6f8ef0);color:#fff;border-radius:22px;padding:26px 30px;margin:12px 0 22px;box-shadow:0 12px 30px rgba(37,76,151,.18)}.performance-hero h1{font-size:25px;margin:0 0 8px}.performance-hero p{margin:0;opacity:.85}.performance-meta{font-size:12px;opacity:.8;margin-top:12px}.performance-filter,.performance-card,.performance-chart{background:#fff;border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 6px 18px rgba(31,53,88,.045);padding:18px;margin-bottom:18px}.performance-chart h2{font-size:17px;margin:0 0 8px}.chart-bars{height:170px;display:flex;align-items:end;gap:7px;overflow-x:auto;padding:12px 4px 0}.chart-item{min-width:28px;flex:1;display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;gap:6px}.chart-bar{width:100%;max-width:38px;min-height:3px;border-radius:7px 7px 2px 2px;background:linear-gradient(180deg,#7f6ce7,#3c72dc)}.chart-item small{font-size:10px;color:#78859a;white-space:nowrap;transform:rotate(-25deg);transform-origin:center top}.performance-table{background:#fff;border:1px solid #e6ebf3;border-radius:16px;box-shadow:0 6px 18px rgba(31,53,88,.045)}.performance-filter{padding:16px;margin-bottom:18px}.performance-filter form{display:flex;align-items:end;gap:12px;flex-wrap:wrap}.performance-filter label{display:block;color:#6b7890;font-size:12px;margin-bottom:6px}.performance-filter input{border:1px solid #dce4ef;border-radius:10px;padding:9px 12px;background:#fbfcfe}.performance-filter button{border:0;border-radius:10px;padding:10px 20px;background:#2856cf;color:#fff;font-weight:600}.performance-grid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:14px;margin-bottom:18px}.performance-card{padding:18px}.performance-card small{color:#718096;display:block;margin-bottom:10px}.performance-card strong{font-size:24px;color:#213b65}.performance-card em{display:block;font-style:normal;color:#8a95a8;font-size:12px;margin-top:5px}.performance-table{padding:18px;overflow:auto}.performance-table h2{font-size:17px;margin:0 0 14px}.performance-table table{width:100%;border-collapse:collapse;min-width:880px}.performance-table th,.performance-table td{padding:11px 9px;border-bottom:1px solid #edf0f5;text-align:right;font-size:13px}.performance-table th{color:#68758a;background:#f8fafd}.endpoint-name{max-width:320px;overflow-wrap:anywhere}.load-track{background:#edf1f8;height:8px;border-radius:20px;min-width:100px;overflow:hidden}.load-track span{height:100%;display:block;background:linear-gradient(90deg,#4c7ce5,#7c5bd6);border-radius:20px}.perf-badge{border-radius:20px;padding:4px 9px;background:#e8f7ef;color:#178350;font-size:11px}.perf-badge.warn{background:#fff2e4;color:#bb6718}.perf-note{color:#76839a;font-size:12px;margin:16px 3px 4px;line-height:1.9}.empty{padding:30px;text-align:center;color:#8390a5}
 @@media(max-width:900px){.performance-grid{grid-template-columns:repeat(2,minmax(140px,1fr))}}@@media(max-width:560px){.performance-grid{grid-template-columns:1fr 1fr}.performance-hero{padding:20px}.performance-card strong{font-size:20px}}
 </style>
 <div class="performance-page">
@@ -29,6 +29,28 @@
         <div class="performance-card"><small>درخواست‌های کند</small><strong>@Model.SlowRequests.ToString("N0")</strong><em>بیش از ۲ ثانیه: @((Model.TotalRequests == 0 ? 0 : Model.SlowRequests * 100d / total).ToString("N1"))٪</em></div>
         <div class="performance-card"><small>خطاهای سرور</small><strong>@Model.FailedRequests.ToString("N0")</strong><em>پاسخ‌های ۵۰۰ به بالا</em></div>
         <div class="performance-card"><small>میانگین زمان SQL</small><strong>@Model.SqlAverageMilliseconds.ToString("N0") ms</strong><em>مجموع SQL نسبت به زمان درخواست: @Model.SqlSharePercent.ToString("N1")٪</em></div>
+    </section>
+
+    <section class="performance-chart">
+        <h2>روند ترافیک @((Model.TimelineIsHourly ? "ساعتی" : "روزانه"))</h2>
+        @if (Model.Timeline.Count == 0)
+        {
+            <div class="empty">هنوز در این بازه درخواستی ثبت نشده است.</div>
+        }
+        else
+        {
+            <div class="chart-bars">
+                @foreach (var point in Model.Timeline)
+                {
+                    var height = Math.Max(3, point.RequestCount * 100d / Model.MaxTimelineRequests);
+                    <div class="chart-item" title="@point.Label | @point.RequestCount درخواست | میانگین @point.AverageMilliseconds.ToString("N0") ms">
+                        <strong>@point.RequestCount</strong>
+                        <span class="chart-bar" style="height:@height%"></span>
+                        <small>@point.Label</small>
+                    </div>
+                }
+            </div>
+        }
     </section>
 
     <section class="performance-table">
