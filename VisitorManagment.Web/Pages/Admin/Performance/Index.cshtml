@@ -16,10 +16,23 @@
     </section>
 
     <section class="performance-filter">
+        @if (!string.IsNullOrWhiteSpace(Model.CleanupMessage))
+        {
+            <div class="alert alert-success">@Model.CleanupMessage</div>
+        }
+        @if (!string.IsNullOrWhiteSpace(Model.DateFilterError))
+        {
+            <div class="alert alert-danger">@Model.DateFilterError</div>
+        }
         <form method="get">
-            <div><label for="fromDate">از تاریخ (UTC)</label><input id="fromDate" name="fromDate" type="date" value="@Model.FromDate.ToString("yyyy-MM-dd")" /></div>
-            <div><label for="toDate">تا تاریخ (UTC)</label><input id="toDate" name="toDate" type="date" value="@Model.ToDate.ToString("yyyy-MM-dd")" /></div>
+            <div><label for="fromDate">از تاریخ شمسی</label><input id="fromDate" name="fromDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۰۱" value="@Model.FromDate" /></div>
+            <div><label for="toDate">تا تاریخ شمسی</label><input id="toDate" name="toDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۳۰" value="@Model.ToDate" /></div>
             <button type="submit"><i class="ti-filter"></i> اعمال فیلتر</button>
+        </form>
+        <form method="post" asp-page-handler="Clear" onsubmit="return confirm('تمام نمونه‌های ذخیره‌شدهٔ پایش پاک شوند؟ درخواست‌های در حال اجرا پاک نمی‌شوند.');" style="margin-top:12px">
+            <input type="hidden" name="fromDate" value="@Model.FromDate" />
+            <input type="hidden" name="toDate" value="@Model.ToDate" />
+            <button type="submit" class="btn btn-outline-danger"><i class="ti-trash"></i> پاک‌سازی حافظهٔ پایش</button>
         </form>
     </section>
 
@@ -57,7 +70,7 @@
         <h2>بخش‌های پرهزینه در بازهٔ انتخابی</h2>
         @if (Model.Endpoints.Count == 0)
         {
-            <div class="empty">برای این بازه داده‌ای ثبت نشده است. پایش از زمان اجرای فعلی برنامه آغاز می‌شود.</div>
+            <div class="empty">برای این بازه داده‌ای ثبت نشده است. پایش از آخرین پاک‌سازی یا شروع برنامه آغاز شده است.</div>
         }
         else
         {
