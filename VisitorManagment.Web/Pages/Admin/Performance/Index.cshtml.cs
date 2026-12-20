@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Linq;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
@@ -13,11 +14,14 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
     public class IndexModel : PageModel
     {
         private readonly RequestMetricsStore _store;
+        private static readonly PersianCalendar PersianCalendar = new PersianCalendar();
 
         public IndexModel(RequestMetricsStore store) { _store = store; }
 
-        public DateTime FromDate { get; private set; }
-        public DateTime ToDate { get; private set; }
+        public string FromDate { get; private set; }
+        public string ToDate { get; private set; }
+        public string DateFilterError { get; private set; }
+        public string CleanupMessage { get; private set; }
         public DateTime StartedAtUtc => _store.StartedAtUtc;
         public int SampleCount { get; private set; }
         public int ActiveRequests => _store.ActiveRequests;
@@ -34,19 +38,37 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         public int MaxTimelineRequests => Timeline.Count == 0 ? 1 : Math.Max(1, Timeline.Max(item => item.RequestCount));
         public double MaxEndpointTotalMilliseconds => Endpoints.Count == 0 ? 1 : Math.Max(1, Endpoints.Max(item => item.TotalMilliseconds));
 
-        public IActionResult OnGet(DateTime? fromDate, DateTime? toDate)
+        public IActionResult OnGet(string fromDate, string toDate)
         {
-            var roleType = User.FindFirst("RoleTypeId")?.Value;
-            if (roleType != SystemRoleTypes.SystemAdministrator.ToString())
-                return Forbid();
+            if (!IsSystemAdministrator()) return Forbid();
 
-            var utcToday = DateTime.UtcNow.Date;
-            FromDate = fromDate?.Date ?? utcToday.AddDays(-1);
-            ToDate = toDate?.Date ?? utcToday;
-            if (ToDate < FromDate) ToDate = FromDate;
-            var endExclusiveUtc = ToDate.AddDays(1);
+            CleanupMessage = TempData["PerformanceCleanupMessage"] as string;
+            var tehranNow = TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, GetTehranTimeZone());
+            var defaultDate = FormatPersianDate(tehranNow);
+            FromDate = string.IsNullOrWhiteSpace(fromDate) ? FormatPersianDate(tehranNow.AddDays(-1)) : NormalizeDigits(fromDate);
+            ToDate = string.IsNullOrWhiteSpace(toDate) ? defaultDate : NormalizeDigits(toDate);
 
-            var samples = _store.GetSnapshot(FromDate, endExclusiveUtc.AddTicks(-1));
+            if (!TryParsePersianDate(FromDate, out var fromLocal) ||
+                !TryParsePersianDate(ToDate, out var toLocal))
+            {
+                DateFilterError = "تاریخ را به شکل سال/ماه/روز شمسی وارد کنید؛ نمونه: ۱۴۰۵/۰۱/۰۱.";
+                FromDate = FormatPersianDate(tehranNow.AddDays(-1));
+                ToDate = defaultDate;
+                TryParsePersianDate(FromDate, out fromLocal);
+                TryParsePersianDate(ToDate, out toLocal);
+            }
+            else if (fromLocal.Date > toLocal.Date)
+            {
+                DateFilterError = "تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.";
+                FromDate = FormatPersianDate(tehranNow.AddDays(-1));
+                ToDate = defaultDate;
+                TryParsePersianDate(FromDate, out fromLocal);
+                TryParsePersianDate(ToDate, out toLocal);
+            }
+
+            var fromUtc = LocalTehranToUtc(fromLocal.Date);
+            var toUtcExclusive = LocalTehranToUtc(toLocal.Date.AddDays(1));
+            var samples = _store.GetSnapshot(fromUtc, toUtcExclusive.AddTicks(-1));
             SampleCount = _store.SampleCount;
             TotalRequests = samples.Count;
             FailedRequests = samples.Count(item => item.StatusCode >= 500);
@@ -58,15 +80,19 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
             var totalDuration = samples.Sum(item => item.DurationMilliseconds);
             SqlSharePercent = totalDuration <= 0 ? 0 : samples.Sum(item => item.SqlDurationMilliseconds) * 100d / totalDuration;
 
-            TimelineIsHourly = (ToDate - FromDate).TotalDays <= 2;
+            TimelineIsHourly = (toLocal.Date - fromLocal.Date).TotalDays <= 2;
             Timeline = samples
-                .GroupBy(item => TimelineIsHourly
-                    ? new DateTime(item.CompletedAtUtc.Year, item.CompletedAtUtc.Month, item.CompletedAtUtc.Day, item.CompletedAtUtc.Hour, 0, 0, DateTimeKind.Utc)
-                    : item.CompletedAtUtc.Date)
+                .GroupBy(item =>
+                {
+                    var local = TimeZoneInfo.ConvertTimeFromUtc(item.CompletedAtUtc, GetTehranTimeZone());
+                    return TimelineIsHourly
+                        ? new DateTime(local.Year, local.Month, local.Day, local.Hour, 0, 0)
+                        : local.Date;
+                })
                 .OrderBy(group => group.Key)
                 .Select(group => new TimelineMetricPoint
                 {
-                    Label = TimelineIsHourly ? group.Key.ToString("MM/dd HH:mm") : group.Key.ToString("MM/dd"),
+                    Label = TimelineIsHourly ? FormatPersianDateTime(group.Key) : FormatPersianDate(group.Key),
                     RequestCount = group.Count(),
                     AverageMilliseconds = group.Average(item => item.DurationMilliseconds)
                 })
@@ -97,6 +123,65 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
             return Page();
         }
 
+        public IActionResult OnPostClear(string fromDate, string toDate)
+        {
+            if (!IsSystemAdministrator()) return Forbid();
+            _store.Clear();
+            TempData["PerformanceCleanupMessage"] = "نمونه‌های ذخیره‌شدهٔ پایش پاک شدند.";
+            return RedirectToPage(new { fromDate, toDate });
+        }
+
+        private bool IsSystemAdministrator() =>
+            User.FindFirst("RoleTypeId")?.Value == SystemRoleTypes.SystemAdministrator.ToString();
+
+        private static bool TryParsePersianDate(string value, out DateTime result)
+        {
+            result = default(DateTime);
+            var parts = NormalizeDigits(value ?? string.Empty).Replace('-', '/').Split('/');
+            if (parts.Length != 3 ||
+                !int.TryParse(parts[0], out var year) ||
+                !int.TryParse(parts[1], out var month) ||
+                !int.TryParse(parts[2], out var day))
+                return false;
+
+            try
+            {
+                result = PersianCalendar.ToDateTime(year, month, day, 0, 0, 0, 0);
+                return true;
+            }
+            catch (ArgumentOutOfRangeException) { return false; }
+        }
+
+        private static string NormalizeDigits(string value)
+        {
+            var chars = value.Trim().ToCharArray();
+            for (var i = 0; i < chars.Length; i++)
+            {
+                if (chars[i] >= '\u06F0' && chars[i] <= '\u06F9')
+                    chars[i] = (char)('0' + chars[i] - '\u06F0');
+                else if (chars[i] >= '\u0660' && chars[i] <= '\u0669')
+                    chars[i] = (char)('0' + chars[i] - '\u0660');
+            }
+            return new string(chars);
+        }
+
+        private static TimeZoneInfo GetTehranTimeZone()
+        {
+            try { return TimeZoneInfo.FindSystemTimeZoneById("Iran Standard Time"); }
+            catch (TimeZoneNotFoundException) { return TimeZoneInfo.FindSystemTimeZoneById("Asia/Tehran"); }
+        }
+
+        private static DateTime LocalTehranToUtc(DateTime value) =>
+            TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(value, DateTimeKind.Unspecified), GetTehranTimeZone());
+
+        private static string FormatPersianDate(DateTime value) =>
+            PersianCalendar.GetYear(value).ToString("0000") + "/" +
+            PersianCalendar.GetMonth(value).ToString("00") + "/" +
+            PersianCalendar.GetDayOfMonth(value).ToString("00");
+
+        private static string FormatPersianDateTime(DateTime value) =>
+            FormatPersianDate(value) + " " + value.ToString("HH:mm");
+
         private static double Percentile(IEnumerable<double> values, double percentile)
         {
             var ordered = values as double[] ?? values.OrderBy(value => value).ToArray();
@@ -118,6 +203,7 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         public double AverageSqlMilliseconds { get; set; }
         public double AverageSqlCommands { get; set; }
     }
+
     public sealed class TimelineMetricPoint
     {
         public string Label { get; set; }
