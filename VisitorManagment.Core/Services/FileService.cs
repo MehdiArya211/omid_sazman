@@ -2027,7 +2027,7 @@ namespace VisitorManagment.Core.Services
         /// <summary>
         /// ویرایش اطلاعات درخواست ملاقات.
         /// </summary>
-        public BaseResult EditFile(EditFactPersonalViewModel file)
+        public BaseResult EditFile(EditFactPersonalViewModel file, bool saveChanges = true)
         {
             var editfile = GetFileByFileId(file.Id);
             var codGhaTitle = _webApiService.GetGharargah().Data
@@ -2098,6 +2098,7 @@ namespace VisitorManagment.Core.Services
             #endregion
             #endregion
 
+            if (!saveChanges) return new BaseResult { Model = editfile, Status = true };
             return UpdateFile(editfile);
         }
 
@@ -2135,9 +2136,9 @@ namespace VisitorManagment.Core.Services
         /// <summary>
         /// ویرایش اطلاعات پرسنل.
         /// </summary>
-        public BaseResult EditPersonal(EditFactPersonalViewModel personal)
+        public BaseResult EditPersonal(EditFactPersonalViewModel personal, bool saveChanges = true)
         {
-            var editpersonal = GetPersonalByPersonalId(personal.PersonalId);
+            var editpersonal = _context.Personals.Find(personal.PersonalId);
             #region پر کردن ویو مدل
             editpersonal.PersonalCode = personal.PersonalCode;
             editpersonal.MelliCode = personal.MelliCode;
@@ -2188,6 +2189,7 @@ namespace VisitorManagment.Core.Services
             #endregion
             #endregion
 
+            if (!saveChanges) return new BaseResult { Model = editpersonal, Status = true };
             return UpdatePersonal(editpersonal);
         }
 
@@ -2221,6 +2223,23 @@ namespace VisitorManagment.Core.Services
         /// <summary>
         /// دریافت پرسنل بر اساس شناسه پرسنل.
         /// </summary>
+        public BaseResult EditRequestAndPersonal(EditFactPersonalViewModel model)
+        {
+            var fileResult = EditFile(model, false);
+            if (!fileResult.Status) return fileResult;
+
+            var personalResult = EditPersonal(model, false);
+            if (!personalResult.Status) return personalResult;
+
+            _context.SaveChanges();
+            return new BaseResult
+            {
+                Message = "ویرایش درخواست و اطلاعات پرسنل با موفقیت انجام شد.",
+                Model = fileResult.Model,
+                Status = true
+            };
+        }
+
         public Personal GetPersonalByPersonalId(int PersonalId)
         {
             return _context.Personals.Where(p => p.Id == PersonalId).SingleOrDefault();
