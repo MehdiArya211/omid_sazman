@@ -2431,49 +2431,47 @@ namespace VisitorManagment.Core.Services
         /// </summary>
         public BaseResult AddListAttachDastorToFile(List<IFormFile> listAttachDastor, int fileId)
         {
-            // var File = GetFile(fileId);
-            var attachDastor = new FileAttachment();
-
-            #region Save File
-
-            if (listAttachDastor != null)
+            if (fileId <= 0)
             {
+                return new BaseResult { Message = "شناسه درخواست معتبر نیست.", Status = false };
+            }
 
-                foreach (var item in listAttachDastor)
+            var uploadedFiles = listAttachDastor?
+                .Where(item => item != null && item.Length > 0)
+                .ToList();
+
+            if (uploadedFiles == null || uploadedFiles.Count == 0)
+            {
+                return new BaseResult { Message = "فایلی برای ثبت انتخاب نشده است.", Status = true };
+            }
+
+            var attachmentDirectory = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot", "AttachDastor");
+            Directory.CreateDirectory(attachmentDirectory);
+            var attachments = new List<FileAttachment>();
+
+            foreach (var item in uploadedFiles)
+            {
+                var storedName = NameGenerator.GenerateUniqCode() + Path.GetExtension(item.FileName).ToLowerInvariant();
+                var imagePath = Path.Combine(attachmentDirectory, storedName);
+                using (var stream = new FileStream(imagePath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
                 {
-                    attachDastor.FileId = fileId;
-                    string imagePath = "";
-                    attachDastor.FileUplodeAttacmentDastor = NameGenerator.GenerateUniqCode() + Path.GetExtension(item.FileName);
-                    imagePath = Path.Combine(Directory.GetCurrentDirectory(), "wwwroot/AttachDastor", attachDastor.FileUplodeAttacmentDastor);
-                    using (var stream = new FileStream(imagePath, FileMode.Create))
-                    {
-                        item.CopyTo(stream);
-                    }
+                    item.CopyTo(stream);
                 }
 
-            }
-            else
-            {
-                attachDastor.FileUplodeAttacmentDastor = "";
-            }
-            _context.FileAttachments.Add(attachDastor);
-            var res = _context.SaveChanges();
-
-            #endregion
-
-            if (res > 0)
-            {
-                return new BaseResult
+                attachments.Add(new FileAttachment
                 {
-                    Message = "ثبت موفق",
-                    Status = true
-                };
+                    FileId = fileId,
+                    FileUplodeAttacmentDastor = storedName
+                });
             }
+
+            _context.FileAttachments.AddRange(attachments);
+            var savedCount = _context.SaveChanges();
 
             return new BaseResult
             {
-                Message = "ثبت ناموفق",
-                Status = false
+                Message = savedCount >= attachments.Count ? "ثبت موفق" : "ثبت ناموفق",
+                Status = savedCount >= attachments.Count
             };
         }
 
