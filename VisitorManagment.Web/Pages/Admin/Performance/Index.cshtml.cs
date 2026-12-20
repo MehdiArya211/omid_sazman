@@ -172,7 +172,8 @@ namespace VisitorManagment.Web.Pages.Admin.Performance
         private static string Csv(string value)
         {
             value = value ?? string.Empty;
-            if (value.Length > 0 && "=+-@\\t\\r".IndexOf(value[0]) >= 0)
+            var firstNonWhitespace = value.TrimStart();
+            if (firstNonWhitespace.Length > 0 && "=+-@".IndexOf(firstNonWhitespace[0]) >= 0)
                 value = "'" + value;
             return "\"" + value.Replace("\"", "\"\"") + "\"";
         }
