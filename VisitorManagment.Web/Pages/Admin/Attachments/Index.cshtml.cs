@@ -70,15 +70,15 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
 
             IQueryable<AttachmentRow> query =
                 _context.Files.AsNoTracking().Where(f => f.Attachment != null && f.Attachment != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, KindCode = 1, StoredName = Convert.ToString((object)f.Attachment),
+                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 1, StoredName = Convert.ToString((object)f.Attachment),
                         RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
                         LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle })
                 .Concat(_context.Files.AsNoTracking().Where(f => f.FishAttachment != null && f.FishAttachment != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, KindCode = 2, StoredName = Convert.ToString((object)f.FishAttachment),
+                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 2, StoredName = Convert.ToString((object)f.FishAttachment),
                         RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
                         LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
                 .Concat(_context.Files.AsNoTracking().Where(f => f.AttachDastor != null && f.AttachDastor != "")
-                    .Select(f => new AttachmentRow { FileId = f.Id, KindCode = 3, StoredName = Convert.ToString((object)f.AttachDastor),
+                    .Select(f => new AttachmentRow { FileId = f.Id, AttachmentId = (int?)null, KindCode = 3, StoredName = Convert.ToString((object)f.AttachDastor),
                         RegDate = f.RegDate, PersonalCode = f.PersonalCode, FirstName = f.FirstName,
                         LastName = f.LastName, RankTitle = f.RankTitle, UnitTitle = f.UnitTitle }))
                 .Concat(_context.FileAttachments.AsNoTracking()
