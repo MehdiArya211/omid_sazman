@@ -1,4 +1,5 @@
 ﻿using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
 using System.Data;
@@ -20,15 +21,17 @@ namespace VisitorManagment.Core.Services
         private readonly IFileService _fileService;
         private readonly ICartableService _cartableService;
         private readonly IVamService _vamService;
+        private readonly ILogger<HameshService> _logger;
 
         public int GetHameshIdByFileIdAndUserId { get => throw new NotImplementedException(); set => throw new NotImplementedException(); }
 
-        public HameshService(VisitorManagmentContext context, IFileService fileService, IVamService vamService, ICartableService cartableService)
+        public HameshService(VisitorManagmentContext context, IFileService fileService, IVamService vamService, ICartableService cartableService, ILogger<HameshService> logger)
         {
             _context = context;
             _fileService = fileService;
             _vamService = vamService;
             _cartableService = cartableService;
+            _logger = logger;
         }
         /// <summary>
         /// اطلاعات موردنیاز را دریافت می‌کند.
@@ -884,7 +887,7 @@ namespace VisitorManagment.Core.Services
         //        EditHamesh(actionTypeId, roleTypeId, roleTypeTitle, userDesc, userId, fileId, mablaghVamDarkhasti, mablaghVamMohaghaghShode);
 
         //        //عملیات ویرایش فایل
-        //        _fileService.EditFileWhenSendHamesh(fileId, actionTypeId, mablaghVamDarkhasti, mablaghVamMohaghaghShode, roleTypeId);
+        //        _fileService.EditFileWhenSendHamesh(file, actionTypeId, mablaghVamDarkhasti, mablaghVamMohaghaghShode, roleTypeId, false);
 
 
 
@@ -1046,12 +1049,19 @@ namespace VisitorManagment.Core.Services
 
 
                 }
-                catch (Exception)
+                catch (Exception ex)
                 {
-                    // در صورت بروز خطا، تراکنش را لغو می‌کنیم
-                    transaction.Rollback();
+                    try { transaction.Rollback(); }
+                    catch (Exception rollbackException)
+                    {
+                        _logger.LogError(rollbackException, "Rollback failed while saving Hamesh for file {FileId}", fileId);
+                    }
 
-                    return new BaseResult()
+                    _logger.LogError(ex,
+                        "Failed to save Hamesh and route file {FileId} from user {UserId} to {ReceiverCount} receivers",
+                        fileId, userId, validReceiverIds.Count);
+
+                    return new BaseResult
                     {
                         Model = "",
                         Message = "ثبت هامش انجام نشد؛ اطلاعات قبلی بدون تغییر باقی ماند.",
