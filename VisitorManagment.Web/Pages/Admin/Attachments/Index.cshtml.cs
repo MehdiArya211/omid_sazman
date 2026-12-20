@@ -120,9 +120,9 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
             if (!IsSystemAdministrator()) return Forbid();
             var file = await ResolveFileAsync(fileId, kind, attachmentId);
             if (file == null) return NotFound();
-            var ext = Path.GetExtension(file.Path).ToLowerInvariant();
+            var ext = Path.GetExtension(file).ToLowerInvariant();
             if (!IsSafeExtension(ext) || (ext != ".pdf" && !IsImage(ext))) return BadRequest();
-            return StreamFile(file.Path, ext, false);
+            return StreamFile(file, ext, false);
         }
 
         public async Task<IActionResult> OnGetDownloadAsync(int fileId, string kind, int? attachmentId)
@@ -130,9 +130,9 @@ namespace VisitorManagment.Web.Pages.Admin.Attachments
             if (!IsSystemAdministrator()) return Forbid();
             var file = await ResolveFileAsync(fileId, kind, attachmentId);
             if (file == null) return NotFound();
-            var ext = Path.GetExtension(file.Path).ToLowerInvariant();
+            var ext = Path.GetExtension(file).ToLowerInvariant();
             if (!IsSafeExtension(ext)) return BadRequest();
-            return StreamFile(file.Path, ext, true);
+            return StreamFile(file, ext, true);
         }
 
         private async Task<string> ResolveFileAsync(int fileId, string kind, int? attachmentId)
