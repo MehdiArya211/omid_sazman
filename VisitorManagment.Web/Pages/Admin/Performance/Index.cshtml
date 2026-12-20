@@ -29,6 +29,11 @@
             <div><label for="toDate">تا تاریخ شمسی</label><input id="toDate" name="toDate" type="text" inputmode="numeric" placeholder="۱۴۰۵/۰۱/۳۰" value="@Model.ToDate" /></div>
             <button type="submit"><i class="ti-filter"></i> اعمال فیلتر</button>
         </form>
+        <form method="get" asp-page-handler="Export" style="display:inline-block;margin-top:12px;margin-left:8px">
+            <input type="hidden" name="fromDate" value="@Model.FromDate" />
+            <input type="hidden" name="toDate" value="@Model.ToDate" />
+            <button type="submit" class="btn btn-outline-primary"><i class="ti-download"></i> دریافت خروجی CSV</button>
+        </form>
         <form method="post" asp-page-handler="Clear" onsubmit="return confirm('تمام نمونه‌های ذخیره‌شدهٔ پایش پاک شوند؟ درخواست‌های در حال اجرا پاک نمی‌شوند.');" style="margin-top:12px">
             <input type="hidden" name="fromDate" value="@Model.FromDate" />
             <input type="hidden" name="toDate" value="@Model.ToDate" />
