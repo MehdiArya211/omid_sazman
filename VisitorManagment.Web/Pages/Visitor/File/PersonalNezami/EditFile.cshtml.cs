@@ -103,18 +103,15 @@ namespace VisitorManagment.Web.Pages.Visitor.File.PersonalNezami
             }
             #endregion
 
-            //edit table file
-            var resFile = _fileService.EditFile(editFactPersonalViewModel);
-            var resPersonel = new BaseResult();
-
-            if (resFile.Status)
-            {
-                //edit table Personal
-                resPersonel = _fileService.EditPersonal(editFactPersonalViewModel);
-            }
-            if (resFile.Status && resPersonel.Status)
+            // درخواست و اطلاعات پرسنل مرتبط در یک بار ذخیرهٔ دیتابیس به‌روزرسانی می‌شوند.
+            var editResult = _fileService.EditRequestAndPersonal(editFactPersonalViewModel);
+            if (editResult.Status)
             {
                 ViewData["successcreate"] = true;
+            }
+            else
+            {
+                ModelState.AddModelError("", editResult.Message ?? "ویرایش درخواست انجام نشد.");
             }
 
             return Page();
